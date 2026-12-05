@@ -1,6 +1,10 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from database import create_db_and_tables
+from sqlmodel import Session
+
+from models import Player
+from database import engine 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -13,3 +17,9 @@ app = FastAPI(lifespan=lifespan)
 def health():
      return {"status":"ok"}
 
+@app.get("/profile")
+def profile():
+     with Session(engine) as session:
+ 
+      player = session.get(Player,1)
+      return player
