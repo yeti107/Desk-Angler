@@ -17,9 +17,9 @@ app = FastAPI(lifespan=lifespan)
 def health():
      return {"status":"ok"}
 
-@app.get("/profile")
-def profile():
+@app.get("/profile/{player_id}")
+def get_profile(player_id: int):
      with Session(engine) as session:
  
-      player = session.get(Player,1)
+      player = session.get(Player, player_id)
       return player
