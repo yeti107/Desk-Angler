@@ -7,6 +7,7 @@ import {
   showMainWindow,
   type SessionInfo,
 } from "../widgetBridge";
+import { loadEquipped } from "../game/cosmetics";
 import Fisherman from "./Fisherman";
 import "./Widget.css";
 import { useCameraWhileVisible } from "../useCameraWhileVisible";
@@ -22,9 +23,18 @@ function Widget() {
   // False while clicks pass through the widget, which is most of the time.
   const [interactive, setInteractive] = useState(false);
 
+  // What the fisherman wears. Both windows read the same saved data, and
+  // the outfit can only change between sessions (the Shop tab is hidden
+  // during one), so re-reading it whenever session info arrives is enough.
+  const [equipped, setEquipped] = useState(loadEquipped);
+
   useEffect(() => {
-    getSessionInfo().then(setInfo);
-    return onSessionInfo(setInfo);
+    function update(next: SessionInfo) {
+      setInfo(next);
+      setEquipped(loadEquipped());
+    }
+    getSessionInfo().then(update);
+    return onSessionInfo(update);
   }, []);
 
   useEffect(() => onWidgetInteractive(setInteractive), []);
@@ -36,6 +46,7 @@ function Widget() {
       <Fisherman
         isFishing={info.isFishing}
         biteCount={info.biteCount}
+        equipped={equipped}
         cutout
       />
 

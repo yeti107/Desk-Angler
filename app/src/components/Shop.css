@@ -1,0 +1,50 @@
+/* Colours, panels and buttons come from App.css. This file only lays out
+   the Shop. */
+
+.shop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.shop-slots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.app .shop-slots button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent-shadow);
+}
+
+.shop-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.shop-item-name {
+  font-weight: 600;
+}
+
+/* Buttons and the "Equipped" label sit on the right. */
+.shop-item button,
+.shop-item-state {
+  margin-left: auto;
+}
+
+.shop-item-state {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}

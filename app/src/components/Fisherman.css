@@ -163,3 +163,22 @@
     animation: none;
   }
 }
+
+/* Customise screen: click targets over the hat, beard, coat and pet spot.
+   Invisible until hovered; the selected part keeps a dashed outline. */
+.part-area {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 0.3;
+  cursor: pointer;
+}
+
+.part-area:hover {
+  fill: rgba(255, 255, 255, 0.15);
+  stroke: rgba(255, 255, 255, 0.8);
+}
+
+.part-area.selected {
+  stroke: var(--accent, #f2913d);
+  stroke-dasharray: 0.8 0.5;
+}

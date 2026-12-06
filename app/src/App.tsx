@@ -6,6 +6,7 @@ import Fisherman from "./components/Fisherman";
 import Lakeside from "./components/Lakeside";
 import Market from "./components/Market";
 import SessionReveal from "./components/SessionReveal";
+import Shop from "./components/Shop";
 import {
   loadDistractions,
   onTick,
@@ -33,18 +34,29 @@ import {
   loadGold,
   saveGold,
 } from "./game/gold";
+import {
+  buyItem,
+  loadEquipped,
+  loadOwnedCosmetics,
+  saveEquipped,
+  saveOwnedCosmetics,
+  type Cosmetic,
+  type Equipped,
+  type Slot,
+} from "./game/cosmetics";
 import { INITIAL_PRESENCE, updatePresence } from "./presence";
 import { onTogglePauseRequest, publishSessionInfo } from "./widgetBridge";
 import { useCameraWhileVisible } from "./useCameraWhileVisible";
 
 type SessionState = "idle" | "running" | "ended";
 // Which screen to show while no session is running.
-type Page = "home" | "collection" | "market" | "settings";
+type Page = "home" | "collection" | "market" | "shop" | "settings";
 
 const TABS: { page: Page; label: string }[] = [
   { page: "home", label: "Home" },
   { page: "collection", label: "Collection" },
   { page: "market", label: "Market" },
+  { page: "shop", label: "Shop" },
   { page: "settings", label: "Settings" },
 ];
 
@@ -67,6 +79,8 @@ function App() {
   const [shinyDiscoveries, setShinyDiscoveries] = useState<string[]>(() =>
     loadShinyDiscoveries(inventory),
   );
+  const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>(loadOwnedCosmetics);
+  const [equipped, setEquipped] = useState<Equipped>(loadEquipped);
   const [distractions, setDistractions] = useState<AppInfo[]>(loadDistractions);
   const [frontmostApp, setFrontmostApp] = useState<AppInfo | null>(null);
   const [presence, setPresence] = useState(INITIAL_PRESENCE);
@@ -147,6 +161,14 @@ function App() {
     saveGold(gold);
   }, [gold]);
 
+  useEffect(() => {
+    saveOwnedCosmetics(ownedCosmetics);
+  }, [ownedCosmetics]);
+
+  useEffect(() => {
+    saveEquipped(equipped);
+  }, [equipped]);
+
   useCameraWhileVisible(session === "running");
 
   // Keep the widget up to date with what it needs to draw.
@@ -216,6 +238,23 @@ function App() {
     setGold((previous) => previous + earned);
   }
 
+  // buyItem decides whether the purchase is allowed; null means refused.
+  function buyCosmetic(item: Cosmetic) {
+    const result = buyItem(item, gold, ownedCosmetics);
+    if (result === null) {
+      return;
+    }
+    setGold(result.gold);
+    setOwnedCosmetics(result.owned);
+  }
+
+  // Copies the equipped object and changes one slot. `[slot]: id` is a
+  // computed key: it uses the value of `slot` ("hat", "pet", ...) as the
+  // key name, the same trick as the Market's selection.
+  function equipCosmetic(slot: Slot, id: string | undefined) {
+    setEquipped((previous) => ({ ...previous, [slot]: id }));
+  }
+
   return (
     <div className="app">
       <header className="app-header">
@@ -268,6 +307,16 @@ function App() {
         <Market inventory={inventory} onSell={sellFish} />
       )}
 
+      {session === "idle" && page === "shop" && (
+        <Shop
+          gold={gold}
+          owned={ownedCosmetics}
+          equipped={equipped}
+          onBuy={buyCosmetic}
+          onEquip={equipCosmetic}
+        />
+      )}
+
       {session === "idle" && page === "settings" && (
         <DistractionSettings
           distractions={distractions}
@@ -277,7 +326,11 @@ function App() {
 
       {session === "running" && (
         <div className="session">
-          <Fisherman isFishing={isFishing} biteCount={biteCount} />
+          <Fisherman
+            isFishing={isFishing}
+            biteCount={biteCount}
+            equipped={equipped}
+          />
           <div className="session-status">
             {isFishing ? "Fishing..." : `Paused: ${pausedReason}`}
           </div>
