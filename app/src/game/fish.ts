@@ -11,14 +11,26 @@ export const RARITY_CHANCES: Record<Rarity, number> = {
   legendary: 2,
 };
 
+// The waters fish live in. Each one is a page (or a few) of the Collection,
+// in this order. Placeholder names from the Collection mockup: add the rest
+// here.
+export const AREAS = ["Shallows", "River", "Deep lake"] as const;
+export type Area = (typeof AREAS)[number];
+
 export type Fish = {
   id: string;
   name: string;
   rarity: Rarity;
+  // Where it lives. Optional for now: fish without one go on an "Unsorted"
+  // page in the Collection.
+  area?: Area;
   // Chance of this fish relative to the others in the same rarity tier.
   weight: number;
   length: {min: number; max: number;}; // cm
   fishWeight: {min: number; max: number;}; // kg
+  // Flavour text for the plaque on the fish's card. Optional until every fish
+  // has one.
+  description?: string;
 };
 
 export function getFish(fishId: string) {
@@ -42,7 +54,7 @@ export function rollShiny(): boolean {
 
 // Placeholder fish until the real roster is designed.
 export const FISH: Fish[] = [
-  { id: "minnow", name: "Minnow", rarity: "common", weight: 1, length: {min:3, max:10}, fishWeight: {min:0.002, max:0.015} },
+  { id: "minnow", name: "Minnow", rarity: "common", weight: 1, length: {min:3, max:10}, fishWeight: {min:0.002, max:0.015}, description: "A skittish silver fish of murky shallows." },
   { id: "perch", name: "Perch", rarity: "common", weight: 1, length: {min:15, max:40}, fishWeight: {min:0.1, max:1.5}  },
   { id: "roach", name: "Roach", rarity: "common", weight: 1, length: {min:10, max:35}, fishWeight: {min:0.05, max:1} },
   { id: "bluegill", name: "Bluegill", rarity: "common", weight: 1, length: {min:10, max:30}, fishWeight: {min:0.05, max:1} },

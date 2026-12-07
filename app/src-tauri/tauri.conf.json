@@ -17,6 +17,8 @@
         "title": "Desk Angler",
         "width": 800,
         "height": 600,
+        "resizable": false,
+        "maximizable": false,
         "backgroundThrottling": "disabled",
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"
       },

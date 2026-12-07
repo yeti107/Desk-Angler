@@ -6,6 +6,7 @@ import {
 } from "../game/inventory";
 import { FISH } from "../game/fish";
 import FishSprite from "./FishSprite";
+import { JournalSpread } from "./Journal";
 import { useState } from "react";
 import "./Market.css";
 
@@ -69,122 +70,140 @@ function Market({ inventory, onSell }: MarketProps) {
     setConfirming(false);
   }
 
+  // Left page: the fish to pick from. Right page: what's picked and the
+  // Sell button.
   return (
-    <div className="market">
-      <h2>Market</h2>
+    <JournalSpread
+      left={
+        <div className="market">
+          <h2>Market</h2>
 
-      {species.length === 0 && (
-        <p className="muted">You have no fish to sell. Go catch some!</p>
-      )}
+          {species.length === 0 && (
+            <p className="muted">You have no fish to sell. Go catch some!</p>
+          )}
 
-      <div className="market-list">
-        {species.map(({ fish, caught, key, shiny, price }) => {
-          const held = caught.length;
-          const selected = selection[key] ?? 0;
+          <div className="market-list">
+            {species.map(({ fish, caught, key, shiny, price }) => {
+              const held = caught.length;
+              const selected = selection[key] ?? 0;
 
-          return (
-            <div
-              key={key}
-              className={`panel market-card${shiny ? " shiny-border" : ""}`}
-            >
-              <div className="market-card-top">
-                <FishSprite fish={fish} size={48} shiny={shiny} />
-                <h3>{fish.name}</h3>
-                <span className={`rarity rarity-${fish.rarity}`}>
-                  {fish.rarity}
-                </span>
-                {shiny && <span className="rarity rarity-shiny">shiny</span>}
-              </div>
-              <div className="market-card-info">
-                You hold {held} · {price} gold each
-              </div>
-
-              {/* Every fish of this species, newest first (the same order
-                  they get sold in). */}
-              <ul className="market-card-fish">
-                {[...caught].reverse().map((one) => (
-                  <li key={one.id}>{describeSize(one)}</li>
-                ))}
-              </ul>
-
-              <div className="market-picker">
-                <button
-                  onClick={() => setQuantity(key, selected - 1, held)}
+              return (
+                <div
+                  key={key}
+                  className={`panel market-card${shiny ? " shiny-border" : ""}`}
                 >
-                  -
-                </button>
-                <input
-                  type="number"
-                  min={0}
-                  max={held}
-                  value={selected}
-                  onChange={(event) =>
-                    setQuantity(key, Number(event.target.value) || 0, held)
-                  }
-                />
-                <button
-                  onClick={() => setQuantity(key, selected + 1, held)}
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {species.length > 0 && (
-        <button
-          className="primary market-sell"
-          disabled={toSell.length === 0}
-          onClick={() => setConfirming(true)}
-        >
-          Sell {toSell.length} for {total} gold
-        </button>
-      )}
-
-      {confirming && (
-        <div className="market-overlay">
-          <div className="panel market-dialog" role="dialog" aria-modal="true">
-            <h2>Sell these fish?</h2>
-
-            {sellingRare && (
-              <div className="alert" role="alert">
-                You're selling rare, legendary or shiny fish. They're hard to
-                catch again.
-              </div>
-            )}
-
-            <ul className="market-dialog-list">
-              {toSell.map(({ fish, caught, price }) => (
-                <li key={caught.id}>
-                  <span className="fish-line">
-                    <FishSprite fish={fish} size={28} shiny={caught.isShiny} />
-                    {fish.name}{" "}
+                  <div className="market-card-top">
+                    <FishSprite fish={fish} size={48} shiny={shiny} />
+                    <h3>{fish.name}</h3>
                     <span className={`rarity rarity-${fish.rarity}`}>
                       {fish.rarity}
                     </span>
-                    {caught.isShiny && (
-                      <span className="rarity rarity-shiny">shiny</span>
-                    )}
-                    <span className="fish-size">{describeSize(caught)}</span>
-                  </span>
-                  <span>{price} gold</span>
-                </li>
-              ))}
-            </ul>
-            <div className="market-total">Total: {total} gold</div>
+                    {shiny && <span className="rarity rarity-shiny">shiny</span>}
+                  </div>
+                  <div className="market-card-info">
+                    You hold {held} · {price} gold each
+                  </div>
 
-            <div className="market-dialog-buttons">
-              <button onClick={() => setConfirming(false)}>Cancel</button>
-              <button className="primary" onClick={confirmSale}>
-                Sell
-              </button>
-            </div>
+                  {/* Every fish of this species, newest first (the same order
+                      they get sold in). */}
+                  <ul className="market-card-fish">
+                    {[...caught].reverse().map((one) => (
+                      <li key={one.id}>{describeSize(one)}</li>
+                    ))}
+                  </ul>
+
+                  <div className="market-picker">
+                    <button
+                      onClick={() => setQuantity(key, selected - 1, held)}
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min={0}
+                      max={held}
+                      value={selected}
+                      onChange={(event) =>
+                        setQuantity(key, Number(event.target.value) || 0, held)
+                      }
+                    />
+                    <button
+                      onClick={() => setQuantity(key, selected + 1, held)}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
+
         </div>
-      )}
-    </div>
+      }
+      right={
+        <div className="market-side">
+          <h2>To sell</h2>
+          {species.length > 0 && (
+            <p className="muted">
+              {toSell.length === 0
+                ? "Pick fish on the left page with + and -."
+                : `${toSell.length} fish picked, worth ${total} gold.`}
+            </p>
+          )}
+          {species.length > 0 && (
+            <button
+              className="primary market-sell"
+              disabled={toSell.length === 0}
+              onClick={() => setConfirming(true)}
+            >
+              Sell {toSell.length} for {total} gold
+            </button>
+          )}
+
+          {confirming && (
+            <div className="market-overlay">
+              <div className="panel market-dialog" role="dialog" aria-modal="true">
+                <h2>Sell these fish?</h2>
+
+                {sellingRare && (
+                  <div className="alert" role="alert">
+                    You're selling rare, legendary or shiny fish. They're hard to
+                    catch again.
+                  </div>
+                )}
+
+                <ul className="market-dialog-list">
+                  {toSell.map(({ fish, caught, price }) => (
+                    <li key={caught.id}>
+                      <span className="fish-line">
+                        <FishSprite fish={fish} size={28} shiny={caught.isShiny} />
+                        {fish.name}{" "}
+                        <span className={`rarity rarity-${fish.rarity}`}>
+                          {fish.rarity}
+                        </span>
+                        {caught.isShiny && (
+                          <span className="rarity rarity-shiny">shiny</span>
+                        )}
+                        <span className="fish-size">{describeSize(caught)}</span>
+                      </span>
+                      <span>{price} gold</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="market-total">Total: {total} gold</div>
+
+                <div className="market-dialog-buttons">
+                  <button onClick={() => setConfirming(false)}>Cancel</button>
+                  <button className="primary" onClick={confirmSale}>
+                    Sell
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      }
+    />
   );
 }
 

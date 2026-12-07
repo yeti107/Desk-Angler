@@ -1,0 +1,283 @@
+/* The journal app (Journal.tsx, TitleToJournal.tsx).
+
+   Positions are measured on the art's 200x150 grid and multiplied by
+   --px (3px, the design scale, set on .journal-app). So
+   `calc(var(--px) * 19)` means "19 art pixels". */
+
+/* The whole window: the journal fills it exactly (800x600, the art at x4).
+   Overrides the old centred column in .app. */
+.app.journal-app {
+  /* Everything inside is laid out at the design scale, x3, then zoomed to
+     the window (JOURNAL_ZOOM in Journal.tsx). */
+  --px: 3px;
+
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #15110d;
+}
+
+/* The pages' content, over the whole journal. It covers the tabs too (so
+   the pages keep their positions), but lets clicks through to them: only
+   what's inside takes clicks, the pages and pop-ups like the Collection's
+   card. While a page turns, the content stays hidden (the turning page
+   shows blank paper), then fades in once the turn settles. */
+.journal-pages {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.journal-pages > * {
+  pointer-events: auto;
+}
+
+.journal-pages.is-turning .journal-page {
+  visibility: hidden;
+}
+
+.journal-pages:not(.is-turning) .journal-page {
+  animation: journal-page-in 0.2s ease-out;
+}
+
+@keyframes journal-page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-pages:not(.is-turning) .journal-page {
+    animation: none;
+  }
+}
+
+.menu-art {
+  position: relative;
+}
+
+.menu-art-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.menu-art-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Title screen ---------- */
+
+.title-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--px) * 8);
+}
+
+.app .title-screen h1 {
+  margin: 0;
+  font-size: calc(var(--px) * 14);
+  color: #d9e4d6;
+  text-shadow: 0 calc(var(--px) * 1) 0 #0b100e;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Tabs ---------- */
+
+/* Clickable areas over the six painted tabs: 19x15 art pixels each, 25
+   apart, starting at (28, 6). */
+.journal-tabs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.app .journal-tab {
+  position: absolute;
+  left: calc(var(--px) * (28 + 25 * var(--tab-index)));
+  top: calc(var(--px) * 6);
+  width: calc(var(--px) * 19);
+  height: calc(var(--px) * 15);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--px) * 1);
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  font-family: var(--font-pixel);
+  font-size: calc(var(--px) * 3.4);
+  font-weight: 700;
+  line-height: 1;
+  color: #e8dfc8;
+  text-shadow: 0 calc(var(--px) * 0.5) 0 rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+/* The painted tab can't move, so the label doesn't do the usual button
+   press-down either. */
+.app .journal-tab:hover:not(:disabled),
+.app .journal-tab:active:not(:disabled) {
+  transform: none;
+}
+
+.app .journal-tab:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* The open tab: lit up, with a light bar along its top. */
+.app .journal-tab.active {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 calc(var(--px) * 1) 0 rgba(255, 240, 200, 0.6);
+}
+
+.app .journal-tab:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.app .journal-tab:focus-visible {
+  outline: calc(var(--px) * 0.7) solid #e8dfc8;
+  outline-offset: 0;
+}
+
+.journal-tab.is-empty {
+  pointer-events: none;
+}
+
+/* ---------- Gold and alerts ---------- */
+
+/* On the desk, to the right of the tabs. */
+.journal-gold {
+  position: absolute;
+  left: calc(var(--px) * 174);
+  top: calc(var(--px) * 6);
+  width: calc(var(--px) * 24);
+  height: calc(var(--px) * 15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel);
+  font-size: calc(var(--px) * 4);
+  font-weight: 700;
+  color: var(--gold);
+  text-shadow: 0 calc(var(--px) * 0.5) 0 rgba(0, 0, 0, 0.7);
+}
+
+/* Read out by screen readers but not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Camera problems: a note pinned over the top of the pages. */
+.app .journal-alert {
+  position: absolute;
+  left: calc(var(--px) * 19);
+  top: calc(var(--px) * 25);
+  width: calc(var(--px) * 162);
+  z-index: 2;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* ---------- Pages ---------- */
+
+/* Inside the book: light ink on the dark paper, whatever the light or dark
+   setting, because the book is fixed art. Overriding the theme colours here
+   restyles the existing screens. Panels are opaque, so dialogs read clearly.
+   `.journal-ink` gives the same colours to things outside the pages, like
+   the Collection's opened card. */
+.journal-page,
+.journal-ink {
+  --text: #ece3cc;
+  --text-muted: #c9bea6;
+  --surface: #2e2822;
+  --surface-2: #39322a;
+  --border: #7a6c58;
+  --shadow: rgba(0, 0, 0, 0.35);
+  --title: #f0c27a;
+
+  --common-bg: #4a4540;
+  --common-text: #ece6dc;
+  --uncommon-bg: #34503f;
+  --uncommon-text: #cdf3da;
+  --rare-bg: #33476e;
+  --rare-text: #d6e5ff;
+  --legendary-bg: #6a5424;
+  --legendary-text: #ffe2a0;
+  --shiny-text: #ffd0f2;
+  --shiny-row-bg: #453a4a;
+
+  --warning-bg: #5e4b22;
+  --warning-border: #e0b54a;
+  --warning-text: #fff1cc;
+
+  color: var(--text);
+}
+
+.journal-page {
+  position: absolute;
+  top: calc(var(--px) * 25);
+  height: calc(var(--px) * 112);
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-size: calc(var(--px) * 4.6);
+  scrollbar-width: thin;
+  scrollbar-color: #7a6c58 transparent;
+}
+
+/* Left page: x 19-96. Right page: x 104-181. The spine is in between. */
+.journal-left {
+  left: calc(var(--px) * 19);
+  width: calc(var(--px) * 77);
+}
+
+.journal-right {
+  left: calc(var(--px) * 104);
+  width: calc(var(--px) * 77);
+}
+
+.app .journal-page h2 {
+  margin: 0 0 0.4em;
+  font-size: calc(var(--px) * 6.5);
+  color: var(--title);
+}
+
+.app .journal-page p {
+  margin: 0 0 0.6em;
+}
+
+/* Lists and screens that used to stretch the old 528px column now fit the
+   page. */
+.journal-page > * {
+  max-width: 100%;
+}
+
+/* ---------- Screens on the pages ---------- */
+
+/* The fisherman scene is shared with the widget, so its page spacing is
+   set here. */
+.journal-page .fisherman-scene {
+  margin: 0 auto 0.5em;
+}
+
+/* Session over: the buttons stacked down the left page. */
+.journal-page .session-over .button-row {
+  flex-direction: column;
+  align-items: stretch;
+}

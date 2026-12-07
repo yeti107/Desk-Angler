@@ -53,11 +53,6 @@
 
   --overlay: rgba(30, 60, 80, 0.35);
 
-  --water: #3b7dbd;
-  --water-light: #6fa8dc;
-  --bank: #8a7445;
-  --grass: #5f9a45;
-
   --font-pixel: "Pixelify Sans", ui-monospace, monospace;
   --font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 }
@@ -101,11 +96,6 @@
     --warning-text: #fff1cc;
 
     --overlay: rgba(20, 20, 45, 0.5);
-
-    --water: #1d4a73;
-    --water-light: #3a6f9e;
-    --bank: #4f4227;
-    --grass: #3f6e2e;
   }
 }
 
@@ -264,64 +254,19 @@ html:not(.widget-window) body {
   color: var(--legendary-text);
 }
 
-/* Header and tabs */
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.gold {
-  font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--legendary-text);
-}
-
-.tabs {
-  display: flex;
-  gap: 0.25rem;
-  border-bottom: 2px solid var(--border);
-  margin-bottom: 1rem;
-}
-
-.app .tab {
-  background: transparent;
-  border: 2px solid transparent;
-  border-bottom: none;
-  border-radius: 6px 6px 0 0;
-  box-shadow: none;
-  color: var(--text-muted);
-  margin-bottom: -2px;
-}
-
-.app .tab:active:not(:disabled) {
-  transform: none;
-}
-
-.app .tab.active {
-  background: var(--surface);
-  border-color: var(--border);
-  border-bottom: 2px solid var(--surface);
-  color: var(--text);
-}
-
 /* Home */
 .home {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  padding-top: 1.5rem;
-  /* Room for the lakeside scene pinned to the bottom of the window. */
-  padding-bottom: 130px;
+  gap: 0.8em;
+  padding-top: 9px;
   text-align: center;
 }
 
 .app .start-button {
-  font-size: 1.4rem;
-  padding: 0.75rem 2rem;
+  font-size: 1.15em;
+  padding: 0.6em 1.4em;
 }
 
 /* Running session */
@@ -335,10 +280,12 @@ html:not(.widget-window) body {
   margin-bottom: 0.25rem;
 }
 
+/* Stacked, as the journal page is narrow. */
 .session-stats {
   display: flex;
-  justify-content: center;
-  gap: 1.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
   color: var(--text-muted);
   margin-bottom: 1rem;
 }
@@ -518,6 +465,99 @@ html:not(.widget-window) body {
   }
   100% {
     transform: scale(1);
+  }
+}
+
+/* ---------- Rainbow holo foil over hand-drawn art ----------
+   Used on shiny collection tiles and shiny reveal cards. Put it after the
+   frame and before any text, inside a box with `isolation: isolate` (so it
+   only blends with the art, not the page behind).
+   Overlay blending gives dark pixels a faint tint and makes lighter pixels
+   (gold, the fish, the plates) shine in rainbow colours. */
+.holo-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    /* Fine diagonal lines, like foil card stock. */
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.18) 0 2px,
+      transparent 2px 8px
+    ),
+    linear-gradient(
+      115deg,
+      #ff6b6b,
+      #ffb347,
+      #fff275,
+      #7dff9b,
+      #6bc8ff,
+      #b48cff,
+      #ff6bd5,
+      #ff6b6b
+    );
+  background-size:
+    100% 100%,
+    300% 300%;
+  /* --holo-x / --holo-y let a tilting card steer the rainbow. */
+  background-position:
+    0 0,
+    var(--holo-x, 0%) var(--holo-y, 50%);
+  mix-blend-mode: overlay;
+  opacity: var(--holo-strength);
+  animation: holo-foil-drift 6s ease-in-out infinite alternate;
+}
+
+/* How much rainbow shows, by rarity: barely any on commons and uncommons,
+   quite a bit on rares, and most on legendaries. */
+.holo-foil.holo-common,
+.holo-foil.holo-uncommon {
+  --holo-strength: 0.12;
+}
+
+.holo-foil.holo-rare {
+  --holo-strength: 0.4;
+}
+
+.holo-foil.holo-legendary {
+  --holo-strength: 0.65;
+}
+
+/* Gold foil instead of rainbow, for a plain (non-shiny) legendary. Same
+   lines and movement, at the legendary strength. */
+.holo-foil.holo-gold {
+  background-image:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.18) 0 2px,
+      transparent 2px 8px
+    ),
+    linear-gradient(
+      115deg,
+      var(--gold-deep),
+      var(--gold-light),
+      var(--gold),
+      var(--gold-light),
+      var(--gold-deep)
+    );
+}
+
+@keyframes holo-foil-drift {
+  from {
+    background-position:
+      0 0,
+      0% 40%;
+  }
+  to {
+    background-position:
+      0 0,
+      100% 60%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-foil {
+    animation: none;
   }
 }
 

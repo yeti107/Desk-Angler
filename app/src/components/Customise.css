@@ -1,0 +1,137 @@
+/* Colours, panels and buttons come from App.css (this window uses the same
+   .app theme). This file lays out the Customise window: the cabin on the
+   left, the slots on the right. */
+
+.app.customise {
+  max-width: none;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+}
+
+.customise-stage {
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Keep the cabin's 40:36 shape and fit it in whatever room there is. */
+.customise-stage .cabin-scene {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 40 / 36;
+  box-shadow: 0 3px 0 var(--shadow);
+}
+
+.customise-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.customise-slots,
+.slot-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* A slot box: icon, "Hat" over the item's name, and an arrow. */
+.app .slot-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  background: var(--surface);
+}
+
+.customise-slot.open .slot-box {
+  border-color: var(--accent);
+}
+
+.slot-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.slot-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.slot-item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot-arrow {
+  color: var(--text-muted);
+}
+
+/* The list of owned items, tucked under its slot box. */
+.slot-options {
+  margin: 0.4rem 0 0 0.75rem;
+  gap: 0.35rem;
+}
+
+.app .slot-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.app .slot-option.worn {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent-shadow);
+}
+
+.slot-hint {
+  font-size: 0.85rem;
+}
+
+.customise-hint {
+  margin-top: auto;
+  font-size: 0.85rem;
+}
+
+/* Item pictures: a dark tile, like looking at them in the cabin. */
+.item-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: #3d2615;
+}
+
+.item-icon.empty {
+  display: inline-block;
+  border: 2px dashed var(--border);
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.slot-option .item-icon {
+  width: 24px;
+  height: 24px;
+}

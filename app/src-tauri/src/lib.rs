@@ -5,6 +5,7 @@ mod apps;
 // the webview does the analysing and reports to `presence`.
 #[cfg(all(target_os = "macos", feature = "apple-vision"))]
 mod camera;
+mod customise;
 mod presence;
 mod widget;
 
@@ -97,6 +98,14 @@ fn show_main_window(app: AppHandle) {
     }
 }
 
+// `async` because creating a window from a plain (synchronous) command can
+// freeze the app on Windows: the command would block the thread that has to
+// build the window.
+#[tauri::command(async)]
+fn open_customise_window(app: AppHandle) -> Result<(), String> {
+    customise::open(&app).map_err(|error| error.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -150,7 +159,8 @@ pub fn run() {
             report_presence,
             update_session,
             session_info,
-            show_main_window
+            show_main_window,
+            open_customise_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

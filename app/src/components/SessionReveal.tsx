@@ -2,6 +2,8 @@ import { useState } from "react";
 import { getFish } from "../game/fish";
 import { describeSize, getPrice, type CaughtFish } from "../game/inventory";
 import FishSprite from "./FishSprite";
+import { FISH_CARD_ART } from "./cardArt";
+import FishCard from "./FishCard";
 import "./SessionReveal.css";
 
 // The most face-down cards drawn in the pile. More catches than this still
@@ -119,6 +121,8 @@ function SessionReveal({ catches }: SessionRevealProps) {
 
   const fish = getFish(current.fishId);
   const rarity = fish?.rarity ?? "common";
+  // The fish's hand-drawn card art, if it has any yet.
+  const art = fish ? FISH_CARD_ART[fish.id] : undefined;
   const cardClasses = [
     "reveal-card",
     `reveal-${rarity}`,
@@ -175,21 +179,25 @@ function SessionReveal({ catches }: SessionRevealProps) {
           aria-label={flipped ? `${fish?.name ?? "Unknown fish"}. ${isLastCard ? "Finish" : "Next card"}` : "Face-down card. Flip it"}
         >
           <span className="reveal-card-inner">
-            <span className="reveal-face reveal-back" aria-hidden="true">
-              <span className="reveal-back-mark">?</span>
-            </span>
-            <span className="reveal-face reveal-front">
-              {fish && (
-                <FishSprite fish={fish} size={112} shiny={current.isShiny} />
+            <span className="reveal-face reveal-back" aria-hidden="true" />
+            <span className={`reveal-face reveal-front${art ? " has-art" : ""}`}>
+              {fish && art ? (
+                <FishCard fish={fish} shiny={current.isShiny} />
+              ) : (
+                <>
+                  {fish && (
+                    <FishSprite fish={fish} size={112} shiny={current.isShiny} />
+                  )}
+                  <span className="reveal-name">{fish?.name ?? "Unknown fish"}</span>
+                  <span className="pill-row">
+                    <span className={`rarity rarity-${rarity}`}>{rarity}</span>
+                    {current.isShiny && (
+                      <span className="rarity rarity-shiny">shiny</span>
+                    )}
+                  </span>
+                  <span className="fish-size">{describeSize(current)}</span>
+                </>
               )}
-              <span className="reveal-name">{fish?.name ?? "Unknown fish"}</span>
-              <span className="pill-row">
-                <span className={`rarity rarity-${rarity}`}>{rarity}</span>
-                {current.isShiny && (
-                  <span className="rarity rarity-shiny">shiny</span>
-                )}
-              </span>
-              <span className="fish-size">{describeSize(current)}</span>
             </span>
           </span>
 
@@ -224,6 +232,12 @@ function SessionReveal({ catches }: SessionRevealProps) {
           </span>
         )}
       </div>
+
+      {/* The art card has no room for the size, so it goes under the card.
+          The line is always there, so the prompt doesn't jump on the flip. */}
+      <p className="reveal-size muted">
+        {flipped && art ? describeSize(current) : ""}
+      </p>
 
       <p className="reveal-prompt muted">
         {flipped ? (isLastCard ? "Tap to finish" : "Tap for the next one") : "Tap to flip"}

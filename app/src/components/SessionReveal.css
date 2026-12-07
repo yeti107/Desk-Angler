@@ -23,8 +23,8 @@
    and to the right, so leave room for it. */
 .reveal-stack {
   position: relative;
-  width: 190px;
-  height: 250px;
+  width: 200px;
+  height: 280px;
   margin-bottom: 22px;
 }
 
@@ -39,9 +39,9 @@
 .reveal-pile-card {
   position: absolute;
   inset: 0;
-  border: 3px solid var(--water);
-  border-radius: 12px;
-  background: linear-gradient(var(--water-light), var(--water));
+  border-radius: 4px;
+  background: url("../assets/art/card_back.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
   box-shadow: 0 3px 0 var(--shadow);
   transform: translate(
       calc(var(--layer) * 3px),
@@ -157,8 +157,8 @@
   /* Sits above the pile. */
   position: relative;
   z-index: 1;
-  width: 190px;
-  height: 250px;
+  width: 200px;
+  height: 280px;
   padding: 0;
   border: none;
   background: none;
@@ -204,24 +204,13 @@
   backface-visibility: hidden;
 }
 
-/* Face-down: a lake-blue back with a big pixel question mark. */
+/* Face-down: the hand-drawn card back (100x140 art at x6, shown at x2).
+   `pixelated` keeps the pixels sharp instead of blurring them. */
 .reveal-back {
-  background:
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 14px,
-      rgba(255, 255, 255, 0.12) 14px 16px
-    ),
-    linear-gradient(var(--water-light), var(--water));
-  border-color: var(--water);
-}
-
-.reveal-back-mark {
-  font-family: var(--font-pixel);
-  font-size: 4.5rem;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+  border: 0;
+  border-radius: 4px;
+  background: url("../assets/art/card_back.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
 }
 
 /* Face-up: the fish. Starts turned away, so the flip brings it round. */
@@ -356,27 +345,31 @@
 
 /* ---------- Shiny ---------- */
 
-/* Face-down shiny: a shimmering pastel border on the back. Wins over the
-   rarity hint, since shinies are rarer than any rarity. */
+/* Face-down shiny: a glow around the back that shifts through the pastel
+   colours. (The back is a picture now, so the old moving gradient border
+   would have slid the art around.) Wins over the rarity hint, since shinies
+   are rarer than any rarity. */
 .reveal-shiny:not(.is-flipped) .reveal-back {
-  border-color: transparent;
-  background:
-    linear-gradient(var(--water-light), var(--water)) padding-box,
-    linear-gradient(
-        120deg,
-        var(--shiny-1),
-        var(--shiny-2),
-        var(--shiny-3),
-        var(--shiny-1)
-      )
-      border-box;
-  background-size:
-    100% 100%,
-    300% 300%;
-  animation: reveal-shiny-border 3s linear infinite;
-  box-shadow:
-    0 4px 0 var(--shadow),
-    0 0 20px var(--shiny-1);
+  animation: reveal-shiny-glow 3s linear infinite;
+}
+
+@keyframes reveal-shiny-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 0 var(--shadow),
+      0 0 20px 2px var(--shiny-1);
+  }
+  33% {
+    box-shadow:
+      0 4px 0 var(--shadow),
+      0 0 20px 2px var(--shiny-2);
+  }
+  66% {
+    box-shadow:
+      0 4px 0 var(--shadow),
+      0 0 20px 2px var(--shiny-3);
+  }
 }
 
 @keyframes reveal-shiny-border {
@@ -801,4 +794,37 @@
       0 4px 0 var(--shadow),
       0 0 20px 2px var(--glow);
   }
+  .reveal-shiny:not(.is-flipped) .reveal-back {
+    box-shadow:
+      0 4px 0 var(--shadow),
+      0 0 20px 2px var(--shiny-1);
+  }
+}
+
+/* ---------- Hand-drawn fish card ---------- */
+
+/* Used when a fish has art in cardArt.ts. The card itself is FishCard
+   (FishCard.css); these are the reveal's own rules around it. */
+
+/* No border, padding or panel colour: the frame art is the card. The
+   selector is long so it beats the shiny and legendary front styles above. */
+.reveal-card .reveal-face.reveal-front.has-art {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+}
+
+/* While the cursor tilts the card, the rainbow follows it (SessionReveal
+   sets --holo-x / --holo-y) instead of drifting by itself. */
+.reveal-card.is-tilting .holo-foil {
+  animation: none;
+}
+
+/* The size line under the card. Keeps its height when empty. */
+.reveal-size {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.85rem;
 }

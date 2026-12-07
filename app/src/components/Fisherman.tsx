@@ -4,6 +4,7 @@ import {
   equippedItem,
   fishermanColours,
 } from "../game/cosmetics";
+import { drawGrid, drawPet } from "./pixelArt";
 import "./Fisherman.css";
 
 type FishermanProps = {
@@ -15,10 +16,6 @@ type FishermanProps = {
   cutout?: boolean;
   // What he's wearing. Leave out for the default look.
   equipped?: Equipped;
-  // Customise screen only: makes his hat, beard, coat and the pet spot
-  // clickable, hides the pause icon, and outlines the selected part.
-  onPartClick?: (slot: Slot) => void;
-  selectedSlot?: Slot;
 };
 
 // Placeholder art. The scene is a 64x40 grid where one unit is one "pixel".
@@ -49,7 +46,7 @@ const FISHERMAN_BODY = [
   ".oooooooogGo",
   "........ogGo",
   "........ogGo",
-  "........okkko",
+  "........okKko",
   "........ooooo",
 ];
 
@@ -57,18 +54,11 @@ const FISHERMAN_BODY = [
 // coat (the long beard hangs down it) and the hat goes over everything.
 const LAYER_ORDER: Slot[] = ["coat", "beard", "hat"];
 
-// Where the pet sits: on the tackle box in the full scene, and on the dock
-// to the left of the bucket in the widget cutout.
-const PET_SCENE = { x: 3, y: 14 };
-const PET_CUTOUT = { x: 4, y: 18 };
-
-// The clickable areas used on the customise screen, in scene units.
-const PART_AREAS: { slot: Slot; x: number; y: number; width: number; height: number }[] = [
-  { slot: "hat", x: 15, y: 8, width: 14, height: 5 },
-  { slot: "beard", x: 18, y: 13, width: 10, height: 4 },
-  { slot: "coat", x: 16, y: 17, width: 12, height: 5 },
-  { slot: "pet", x: PET_SCENE.x - 1, y: PET_SCENE.y - 1, width: 8, height: 8 },
-];
+// Where the pet's top-left corner goes: sitting on the tackle box in the
+// full scene, and on the dock to the left of the bucket in the widget cutout.
+// The cat is 7 wide and 8 tall.
+const PET_SCENE = { x: 2, y: 12 };
+const PET_CUTOUT = { x: 3, y: 16 };
 
 // Where the fisherman grid is drawn, and where his hand is (the rod's base).
 const FISHERMAN_X = 16;
@@ -91,42 +81,12 @@ const REEDS = [
 ];
 const WATER_TOP = 28;
 
-function drawGrid(
-  grid: string[],
-  colours: Record<string, string>,
-  originX: number,
-  originY: number,
-) {
-  const pixels = [];
-  for (let y = 0; y < grid.length; y++) {
-    for (let x = 0; x < grid[y].length; x++) {
-      const fill = colours[grid[y][x]];
-      if (fill) {
-        pixels.push(
-          <rect
-            key={`${x}-${y}`}
-            x={originX + x}
-            y={originY + y}
-            width="1"
-            height="1"
-            style={{ fill }}
-          />,
-        );
-      }
-    }
-  }
-  return pixels;
-}
-
 function Fisherman({
   isFishing,
   biteCount,
   cutout = false,
   equipped = {},
-  onPartClick,
-  selectedSlot,
 }: FishermanProps) {
-  const customising = onPartClick !== undefined;
   const layers = LAYER_ORDER.map((slot) => equippedItem(equipped, slot)).filter(
     (item) => item !== undefined,
   );
@@ -283,7 +243,7 @@ function Fisherman({
         </g>
       ))}
 
-      {pet && <g>{drawGrid(pet.layer.rows, colours, petSpot.x, petSpot.y)}</g>}
+      {pet && drawPet(pet, colours, petSpot.x, petSpot.y)}
 
       {isFishing ? (
         <>
@@ -331,35 +291,12 @@ function Fisherman({
             stroke="#5b3a1a"
             strokeWidth="1"
           />
-          {/* Pause icon above the hat (not while customising) */}
-          {!customising && (
-            <>
-              <rect x="20" y="2" width="1" height="5" fill="#2c3e50" />
-              <rect x="23" y="2" width="1" height="5" fill="#2c3e50" />
-            </>
-          )}
+          {/* Pause icon above the hat */}
+          <rect x="20" y="2" width="1" height="5" fill="#2c3e50" />
+          <rect x="23" y="2" width="1" height="5" fill="#2c3e50" />
         </>
       )}
 
-      {/* Customise screen: invisible click targets over each part */}
-      {customising &&
-        PART_AREAS.map((area) => (
-          <rect
-            key={area.slot}
-            className={
-              area.slot === selectedSlot ? "part-area selected" : "part-area"
-            }
-            x={area.x}
-            y={area.y}
-            width={area.width}
-            height={area.height}
-            role="button"
-            aria-label={`Change ${area.slot}`}
-            onClick={() => onPartClick(area.slot)}
-          >
-            <title>{`Change ${area.slot}`}</title>
-          </rect>
-        ))}
     </svg>
   );
 }

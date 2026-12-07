@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getRunningApps, type AppInfo } from "../detection";
+import { JournalSpread } from "./Journal";
 import "./DistractionSettings.css";
 
 type DistractionSettingsProps = {
@@ -23,52 +24,61 @@ function DistractionSettings({ distractions, onChange }: DistractionSettingsProp
   );
   const selected = choices.find((app) => app.id === selectedId) ?? choices[0];
 
+  // Left page: the apps on the list. Right page: adding more.
   return (
-    <div className="panel settings">
-      <h2>Distraction apps</h2>
-      <p className="muted">
-        The fisherman pauses while one of these apps is in front.
-      </p>
+    <JournalSpread
+      left={
+        <div className="settings">
+          <h2>Distraction apps</h2>
+          <p className="muted">
+            The fisherman pauses while one of these apps is in front.
+          </p>
 
-      {distractions.length === 0 ? (
-        <p>None yet.</p>
-      ) : (
-        <ul className="settings-list">
-          {distractions.map((app) => (
-            <li key={app.id}>
-              <span>{app.name}</span>
-              <button
-                onClick={() =>
-                  onChange(distractions.filter((other) => other.id !== app.id))
-                }
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {selected ? (
-        <div className="settings-add">
-          <select
-            value={selected.id}
-            onChange={(event) => setSelectedId(event.target.value)}
-          >
-            {choices.map((app) => (
-              <option key={app.id} value={app.id}>
-                {app.name}
-              </option>
-            ))}
-          </select>
-          <button onClick={() => onChange([...distractions, selected])}>Add</button>
+          {distractions.length === 0 ? (
+            <p>None yet.</p>
+          ) : (
+            <ul className="settings-list">
+              {distractions.map((app) => (
+                <li key={app.id}>
+                  <span>{app.name}</span>
+                  <button
+                    onClick={() =>
+                      onChange(distractions.filter((other) => other.id !== app.id))
+                    }
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      ) : (
-        <p className="muted">Open the app you want to add, then refresh.</p>
-      )}
+      }
+      right={
+        <div className="settings">
+          <h2>Add an app</h2>
+          {selected ? (
+            <div className="settings-add">
+              <select
+                value={selected.id}
+                onChange={(event) => setSelectedId(event.target.value)}
+              >
+                {choices.map((app) => (
+                  <option key={app.id} value={app.id}>
+                    {app.name}
+                  </option>
+                ))}
+              </select>
+              <button onClick={() => onChange([...distractions, selected])}>Add</button>
+            </div>
+          ) : (
+            <p className="muted">Open the app you want to add, then refresh.</p>
+          )}
 
-      <button onClick={refreshRunningApps}>Refresh running apps</button>
-    </div>
+          <button onClick={refreshRunningApps}>Refresh running apps</button>
+        </div>
+      }
+    />
   );
 }
 

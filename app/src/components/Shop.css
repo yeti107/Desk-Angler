@@ -38,7 +38,7 @@
   font-weight: 600;
 }
 
-/* Buttons and the "Equipped" label sit on the right. */
+/* Buttons and the "Owned" label sit on the right. */
 .shop-item button,
 .shop-item-state {
   margin-left: auto;

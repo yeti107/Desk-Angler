@@ -1,12 +1,25 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import Collection from "./components/Collection";
 import DistractionSettings from "./components/DistractionSettings";
 import Fisherman from "./components/Fisherman";
-import Lakeside from "./components/Lakeside";
+import {
+  JournalSpread,
+  JournalTabs,
+  DESIGN_SCALE,
+  JOURNAL_ZOOM,
+  type JournalTab,
+} from "./components/Journal";
+import {
+  PageTurn,
+  PageTurnContext,
+  type PageTurnState,
+  type TurnDirection,
+} from "./components/PageTurn";
 import Market from "./components/Market";
 import SessionReveal from "./components/SessionReveal";
 import Shop from "./components/Shop";
+import TitleToJournal, { type MenuPhase } from "./components/TitleToJournal";
 import {
   loadDistractions,
   onTick,
@@ -36,6 +49,8 @@ import {
 } from "./game/gold";
 import {
   buyItem,
+  getCosmetic,
+  isOwned,
   loadEquipped,
   loadOwnedCosmetics,
   saveEquipped,
@@ -44,20 +59,34 @@ import {
   type Equipped,
   type Slot,
 } from "./game/cosmetics";
+import {
+  loadSpeciesStats,
+  recordCatch,
+  recordSessionFocus,
+  saveSpeciesStats,
+  type StatsBook,
+} from "./game/speciesStats";
 import { INITIAL_PRESENCE, updatePresence } from "./presence";
 import { onTogglePauseRequest, publishSessionInfo } from "./widgetBridge";
+import {
+  onEquipRequest,
+  openCustomiseWindow,
+  publishCosmetics,
+} from "./customiseBridge";
 import { useCameraWhileVisible } from "./useCameraWhileVisible";
 
 type SessionState = "idle" | "running" | "ended";
 // Which screen to show while no session is running.
 type Page = "home" | "collection" | "market" | "shop" | "settings";
 
-const TABS: { page: Page; label: string }[] = [
-  { page: "home", label: "Home" },
-  { page: "collection", label: "Collection" },
-  { page: "market", label: "Market" },
-  { page: "shop", label: "Shop" },
-  { page: "settings", label: "Settings" },
+// The journal's coloured tabs, from the left: red, green, blue, yellow,
+// purple. The labels are short to fit the tabs; the title is the full name.
+const TABS: JournalTab<Page>[] = [
+  { page: "home", label: "Home", title: "Home" },
+  { page: "collection", label: "Fish", title: "Collection" },
+  { page: "market", label: "Sell", title: "Market" },
+  { page: "shop", label: "Shop", title: "Shop" },
+  { page: "settings", label: "Gear", title: "Settings" },
 ];
 
 function formatTime(totalSeconds: number) {
@@ -67,6 +96,12 @@ function formatTime(totalSeconds: number) {
 }
 
 function App() {
+  // The title screen shows on every launch. Play runs the transition into
+  // the journal.
+  const [menuPhase, setMenuPhase] = useState<MenuPhase>("title");
+  // The page turn playing over the journal, if any.
+  const [pageTurn, setPageTurn] = useState<PageTurnState | null>(null);
+  const turnCount = useRef(0);
   const [session, setSession] = useState<SessionState>("idle");
   const [page, setPage] = useState<Page>("home");
   const [sessionId, setSessionId] = useState("");
@@ -75,6 +110,10 @@ function App() {
   const [nextCatchAt, setNextCatchAt] = useState(0);
   const [inventory, setInventory] = useState<CaughtFish[]>(loadInventory);
   const [gold, setGold] = useState<number>(loadGold);
+  // Lifetime stats per species, for the Collection. Kept when fish are sold.
+  const [speciesStats, setSpeciesStats] = useState<StatsBook>(() =>
+    loadSpeciesStats(inventory),
+  );
   const [discoveries, setDiscoveries] = useState<string[]>(() => loadDiscoveries(inventory));
   const [shinyDiscoveries, setShinyDiscoveries] = useState<string[]>(() =>
     loadShinyDiscoveries(inventory),
@@ -130,6 +169,7 @@ function App() {
     // The camera is required for now, so every session is verified.
     const caught = createCatch(rollFish(), sessionId, true);
     setInventory((previous) => [...previous, caught]);
+    setSpeciesStats((previous) => recordCatch(previous, caught));
     setDiscoveries((previous) =>
       previous.includes(caught.fishId)
         ? previous
@@ -162,12 +202,37 @@ function App() {
   }, [gold]);
 
   useEffect(() => {
+    saveSpeciesStats(speciesStats);
+  }, [speciesStats]);
+
+  useEffect(() => {
     saveOwnedCosmetics(ownedCosmetics);
   }, [ownedCosmetics]);
 
   useEffect(() => {
     saveEquipped(equipped);
   }, [equipped]);
+
+  // Keep the Customise window (if it's open) up to date. It's saved first,
+  // in the effects above, so a Customise window opened later reads the same.
+  useEffect(() => {
+    publishCosmetics({ owned: ownedCosmetics, equipped });
+  }, [ownedCosmetics, equipped]);
+
+  // The Customise window asks; this window owns the outfit, so it decides.
+  // Only items the player owns can be worn.
+  useEffect(() => {
+    return onEquipRequest(({ slot, id }) => {
+      const item = getCosmetic(id);
+      if (id !== undefined && (item === undefined || item.slot !== slot)) {
+        return;
+      }
+      if (item !== undefined && !isOwned(item, loadOwnedCosmetics())) {
+        return;
+      }
+      equipCosmetic(slot, id);
+    });
+  }, []);
 
   useCameraWhileVisible(session === "running");
 
@@ -209,7 +274,27 @@ function App() {
 
   function endSession() {
     stopCamera();
+    // Every species that bit this session gets the session's focus time.
+    setSpeciesStats((previous) =>
+      recordSessionFocus(
+        previous,
+        sessionCatches.map((caught) => caught.fishId),
+        focusedSeconds,
+      ),
+    );
     setSession("ended");
+  }
+
+  // Sells one particular fish (the Collection's "Sell duplicate").
+  function sellOneFish(caughtId: string) {
+    const fish = inventory.find((caught) => caught.id === caughtId);
+    if (!fish) {
+      return;
+    }
+    setInventory((previous) =>
+      previous.filter((caught) => caught.id !== caughtId),
+    );
+    setGold((previous) => previous + getPrice(fish));
   }
 
   // Sells fish and adds their price to the player's gold. `selection` maps a
@@ -255,135 +340,203 @@ function App() {
     setEquipped((previous) => ({ ...previous, [slot]: id }));
   }
 
-  return (
-    <div className="app">
-      <header className="app-header">
-        <h1>Desk Angler</h1>
-        <div className="gold">{gold} gold</div>
-      </header>
+  // Plays a page turn over the journal. Wrapped in useCallback so screens
+  // that get it from PageTurnContext don't re-render for a new function
+  // every time App does.
+  const turnPage = useCallback((direction: TurnDirection) => {
+    turnCount.current += 1;
+    setPageTurn({ id: turnCount.current, direction });
+  }, []);
 
-      {session === "idle" && (
-        <nav className="tabs">
-          {TABS.map((tab) => (
-            <button
-              key={tab.page}
-              className={page === tab.page ? "tab active" : "tab"}
-              aria-current={page === tab.page ? "page" : undefined}
-              onClick={() => setPage(tab.page)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-      )}
+  // Switching screens with the tabs turns the pages: forward to a tab
+  // further right, back to one further left.
+  function selectTab(next: Page) {
+    if (next === page) {
+      return;
+    }
+    const from = TABS.findIndex((tab) => tab.page === page);
+    const to = TABS.findIndex((tab) => tab.page === next);
+    turnPage(to > from ? "forward" : "back");
+    setPage(next);
+  }
 
-      {cameraError && (
-        <div className="alert" role="alert">
-          {cameraError}
-        </div>
-      )}
-
-      {session === "idle" && page === "home" && (
-        <div className="home">
-          <p className="muted">
-            Start a session and the fisherman fishes while you focus.
-          </p>
-          <button className="primary start-button" onClick={startSession}>
-            Start Session
-          </button>
-          <Lakeside />
-        </div>
-      )}
-
-      {session === "idle" && page === "collection" && (
-        <Collection
-          inventory={inventory}
-          discoveries={discoveries}
-          shinyDiscoveries={shinyDiscoveries}
+  // What's on the journal's pages: the current screen, or the session.
+  function renderPages() {
+    if (session === "running") {
+      return (
+        <JournalSpread
+          left={
+            <div className="session">
+              <Fisherman
+                isFishing={isFishing}
+                biteCount={biteCount}
+                equipped={equipped}
+              />
+              <div className="session-status">
+                {isFishing ? "Fishing..." : `Paused: ${pausedReason}`}
+              </div>
+            </div>
+          }
+          right={
+            <div className="session">
+              <h2>Session</h2>
+              <div className="session-stats">
+                <span>Focused {formatTime(focusedSeconds)}</span>
+                <span>Bites: {biteCount}</span>
+              </div>
+              <div className="button-row">
+                <button onClick={() => setManuallyPaused(!manuallyPaused)}>
+                  {manuallyPaused ? "Resume" : "Pause"}
+                </button>
+                <button className="primary" onClick={endSession}>
+                  End Session
+                </button>
+              </div>
+            </div>
+          }
         />
-      )}
+      );
+    }
 
-      {session === "idle" && page === "market" && (
-        <Market inventory={inventory} onSell={sellFish} />
-      )}
-
-      {session === "idle" && page === "shop" && (
-        <Shop
-          gold={gold}
-          owned={ownedCosmetics}
-          equipped={equipped}
-          onBuy={buyCosmetic}
-          onEquip={equipCosmetic}
+    if (session === "ended") {
+      return (
+        <JournalSpread
+          left={
+            <div className="session-over">
+              <h2>Session over</h2>
+              <p className="muted">
+                You focused for {formatTime(focusedSeconds)}.
+              </p>
+              {sessionCatches.length === 0 && <p>Nothing bit this time.</p>}
+              <div className="button-row">
+                <button className="primary" onClick={startSession}>
+                  New Session
+                </button>
+                <button
+                  onClick={() => {
+                    setPage("home");
+                    setSession("idle");
+                  }}
+                >
+                  Back to home
+                </button>
+                <button
+                  onClick={() => {
+                    setPage("collection");
+                    setSession("idle");
+                  }}
+                >
+                  View collection
+                </button>
+              </div>
+            </div>
+          }
+          right={
+            sessionCatches.length > 0 && (
+              <SessionReveal catches={sessionCatches} />
+            )
+          }
         />
-      )}
+      );
+    }
 
-      {session === "idle" && page === "settings" && (
-        <DistractionSettings
-          distractions={distractions}
-          onChange={setDistractions}
-        />
-      )}
-
-      {session === "running" && (
-        <div className="session">
-          <Fisherman
-            isFishing={isFishing}
-            biteCount={biteCount}
-            equipped={equipped}
+    switch (page) {
+      case "home":
+        return (
+          <JournalSpread
+            left={
+              <div className="home">
+                <h2>Desk Angler</h2>
+                <p className="muted">
+                  Start a session and the fisherman fishes while you focus.
+                </p>
+                <button className="primary start-button" onClick={startSession}>
+                  Start Session
+                </button>
+                <button onClick={() => openCustomiseWindow()}>Customise</button>
+              </div>
+            }
           />
-          <div className="session-status">
-            {isFishing ? "Fishing..." : `Paused: ${pausedReason}`}
-          </div>
-          <div className="session-stats">
-            <span>Focused {formatTime(focusedSeconds)}</span>
-            <span>Bites: {biteCount}</span>
-          </div>
+        );
+      case "collection":
+        return (
+          <Collection
+            inventory={inventory}
+            discoveries={discoveries}
+            shinyDiscoveries={shinyDiscoveries}
+            stats={speciesStats}
+            onSellOne={sellOneFish}
+          />
+        );
+      case "market":
+        return <Market inventory={inventory} onSell={sellFish} />;
+      case "shop":
+        return (
+          <Shop gold={gold} owned={ownedCosmetics} onBuy={buyCosmetic} />
+        );
+      case "settings":
+        return (
+          <DistractionSettings
+            distractions={distractions}
+            onChange={setDistractions}
+          />
+        );
+    }
+  }
 
-          <div className="button-row">
-            <button onClick={() => setManuallyPaused(!manuallyPaused)}>
-              {manuallyPaused ? "Resume" : "Pause"}
-            </button>
-            <button className="primary" onClick={endSession}>
-              End Session
-            </button>
-          </div>
-        </div>
-      )}
-
-      {session === "ended" && (
-        <div className="panel">
-          <h2>Session over</h2>
-          <p className="muted">You focused for {formatTime(focusedSeconds)}.</p>
-
-          {sessionCatches.length === 0 ? (
-            <p>Nothing bit this time.</p>
-          ) : (
-            <SessionReveal catches={sessionCatches} />
+  return (
+    // The journal is laid out at DESIGN_SCALE and zoomed to the fixed window
+    // size (see Journal.tsx).
+    <div className="app journal-app">
+      <div style={{ zoom: JOURNAL_ZOOM }}>
+        <TitleToJournal
+          phase={menuPhase}
+          scale={DESIGN_SCALE}
+          onDone={() => setMenuPhase("journal")}
+        >
+          {menuPhase === "title" && (
+            <div className="title-screen">
+              <h1>Desk Angler</h1>
+              <button
+                className="primary"
+                onClick={() => setMenuPhase("transition")}
+              >
+                Play
+              </button>
+            </div>
           )}
 
-          <div className="button-row">
-            <button className="primary" onClick={startSession}>
-              New Session
-            </button>
-            <button
-              onClick={() => {
-                setPage("home");
-                setSession("idle");
-              }}
-            >
-              Back to home
-            </button>
-            <button
-              onClick={() => {
-                setPage("collection");
-                setSession("idle");
-              }}
-            >
-              View collection
-            </button>
-          </div>
-        </div>
-      )}
+          {menuPhase === "journal" && (
+            <>
+              {/* The tabs only switch screens between sessions. */}
+              <JournalTabs
+                tabs={TABS}
+                current={page}
+                onSelect={selectTab}
+                disabled={session !== "idle"}
+              />
+              <div className="journal-gold" title="Gold">
+                {gold}
+                <span aria-hidden="true">g</span>
+                <span className="visually-hidden"> gold</span>
+              </div>
+              {cameraError && (
+                <div className="alert journal-alert" role="alert">
+                  {cameraError}
+                </div>
+              )}
+              {/* While a page is turning, the pages' content stays hidden
+                  and fades in once the turn has settled. */}
+              <div className={`journal-pages${pageTurn ? " is-turning" : ""}`}>
+                <PageTurnContext.Provider value={turnPage}>
+                  {renderPages()}
+                </PageTurnContext.Provider>
+              </div>
+              <PageTurn turn={pageTurn} onDone={() => setPageTurn(null)} />
+            </>
+          )}
+        </TitleToJournal>
+      </div>
     </div>
   );
 }

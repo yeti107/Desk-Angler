@@ -164,21 +164,119 @@
   }
 }
 
-/* Customise screen: click targets over the hat, beard, coat and pet spot.
-   Invisible until hovered; the selected part keeps a dashed outline. */
-.part-area {
-  fill: transparent;
-  stroke: transparent;
-  stroke-width: 0.3;
-  cursor: pointer;
+/* The pet. Used by the lake scene, the widget and the Customise window, so
+   these rules aren't scoped to .fisherman-scene.
+
+   Frames work by showing one group and hiding the other. Each pair shares a
+   keyframe and the second one starts half a cycle later (a negative delay),
+   so exactly one is visible at a time. */
+
+/* Breathing: the whole cat (ears and tail too) swells slightly from its
+   paws. fill-box makes "bottom" mean the bottom of the cat, not the SVG. */
+.pet {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pet-breathe 3.2s ease-in-out infinite;
 }
 
-.part-area:hover {
-  fill: rgba(255, 255, 255, 0.15);
-  stroke: rgba(255, 255, 255, 0.8);
+@keyframes pet-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.05);
+  }
 }
 
-.part-area.selected {
-  stroke: var(--accent, #f2913d);
-  stroke-dasharray: 0.8 0.5;
+/* Tail swish: two frames, the tip leaning out and then in. */
+.pet-tail-a,
+.pet-tail-b {
+  animation: pet-frame 1.4s steps(1) infinite;
+}
+
+.pet-tail-b {
+  animation-delay: -0.7s;
+}
+
+@keyframes pet-frame {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Blink: the eyelids show for a moment every 4.5 seconds. */
+.pet-blink {
+  opacity: 0;
+  animation: pet-blink 4.5s steps(1) infinite;
+}
+
+@keyframes pet-blink {
+  0% {
+    opacity: 0;
+  }
+  94% {
+    opacity: 1;
+  }
+  97% {
+    opacity: 0;
+  }
+}
+
+/* Ear twitch: every 7 seconds one ear flicks out, twice. The cycle is a
+   different length from the blink, so they don't always line up. */
+.pet-ears {
+  animation: pet-ears 7s steps(1) infinite;
+}
+
+.pet-ears-twitch {
+  opacity: 0;
+  animation: pet-ears-twitch 7s steps(1) infinite;
+}
+
+@keyframes pet-ears {
+  0% {
+    opacity: 1;
+  }
+  60%,
+  64% {
+    opacity: 0;
+  }
+  62%,
+  66% {
+    opacity: 1;
+  }
+}
+
+@keyframes pet-ears-twitch {
+  0% {
+    opacity: 0;
+  }
+  60%,
+  64% {
+    opacity: 1;
+  }
+  62%,
+  66% {
+    opacity: 0;
+  }
+}
+
+/* Reduce motion: a still cat, ears up, eyes open, tail out. */
+@media (prefers-reduced-motion: reduce) {
+  .pet,
+  .pet-tail-a,
+  .pet-ears {
+    animation: none;
+  }
+
+  .pet-tail-b,
+  .pet-blink,
+  .pet-ears-twitch {
+    animation: none;
+    display: none;
+  }
 }
