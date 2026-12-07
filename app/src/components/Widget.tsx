@@ -8,7 +8,6 @@ import {
   type SessionInfo,
 } from "../widgetBridge";
 import { loadEquipped } from "../game/cosmetics";
-import { onCosmetics } from "../customiseBridge";
 import Fisherman from "./Fisherman";
 import "./Widget.css";
 import { useCameraWhileVisible } from "../useCameraWhileVisible";
@@ -24,13 +23,10 @@ function Widget() {
   // False while clicks pass through the widget, which is most of the time.
   const [interactive, setInteractive] = useState(false);
 
-  // What the fisherman wears. Every window reads the same saved data. The
-  // Customise window can stay open during a session, so as well as
-  // re-reading it with each session update, follow outfit changes as the
-  // main window announces them.
+  // What the fisherman wears. Every window reads the same saved data, so
+  // it's re-read with each session update. (The outfit can't change during
+  // a session: the journal's tabs are locked.)
   const [equipped, setEquipped] = useState(loadEquipped);
-
-  useEffect(() => onCosmetics((state) => setEquipped(state.equipped)), []);
 
   useEffect(() => {
     function update(next: SessionInfo) {

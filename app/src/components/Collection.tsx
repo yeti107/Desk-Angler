@@ -7,6 +7,7 @@ import {
   type StatsBook,
 } from "../game/speciesStats";
 import FishCard from "./FishCard";
+import TiltCard from "./TiltCard";
 import FishSprite from "./FishSprite";
 import { FISH_CARD_ART } from "./cardArt";
 import { JournalSpread } from "./Journal";
@@ -75,8 +76,9 @@ function Collection({
   // The selected fish. If it isn't on the open page, the page's first fish
   // is shown instead.
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Whether the details show the shiny version of the card.
-  const [viewShiny, setViewShiny] = useState(false);
+  // Whether the details show the shiny version of the card. null means the
+  // player hasn't picked: show the shiny if they've caught one.
+  const [pickedShiny, setPickedShiny] = useState<boolean | null>(null);
   // Whether the full-size card is open.
   const [cardOpen, setCardOpen] = useState(false);
   const turnPage = usePageTurn();
@@ -113,6 +115,11 @@ function Collection({
   const areaFish = page ? FISH.filter((fish) => areaOf(fish) === page.area) : [];
   const areaCaught = areaFish.filter(isCaught).length;
 
+  // Until the player picks, the shiny card shows first for any fish they
+  // have a shiny of (and Shiny can only be picked once one is found).
+  const selectedHasShiny = selected !== undefined && hasShiny(selected);
+  const viewShiny = selectedHasShiny && (pickedShiny ?? true);
+
   function pageLabel(p: Page) {
     return p.parts > 1 ? `${p.area} ${p.part}` : p.area;
   }
@@ -121,19 +128,19 @@ function Collection({
     turnPage(next > pageIndex ? "forward" : "back");
     setPageIndex(next);
     setSelectedId(null);
-    setViewShiny(false);
+    setPickedShiny(null);
   }
 
   function chooseFilter(next: Filter) {
     setFilter(next);
     setPageIndex(0);
     setSelectedId(null);
-    setViewShiny(false);
+    setPickedShiny(null);
   }
 
   function select(fish: Fish) {
     setSelectedId(fish.id);
-    setViewShiny(false);
+    setPickedShiny(null);
   }
 
   function renderTile(fish: Fish) {
@@ -267,7 +274,7 @@ function Collection({
                 caught={isCaught(selected)}
                 shinyFound={hasShiny(selected)}
                 viewShiny={viewShiny}
-                onViewShiny={setViewShiny}
+                onViewShiny={setPickedShiny}
                 held={inventory.filter((c) => c.fishId === selected.id)}
                 stats={stats}
                 onViewCard={() => setCardOpen(true)}
@@ -339,6 +346,7 @@ function FishDetails({
         <span className="collection-thumb">
           <span className="collection-thumb-card">
             <FishCard fish={fish} shiny={viewShiny} />
+            {viewShiny && <span className="card-sheen" aria-hidden="true" />}
           </span>
         </span>
         <div className="collection-fish-info">
@@ -471,8 +479,11 @@ function CardViewer({ fish, shiny, onClose }: CardViewerProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="collection-viewer-card">
-          <FishCard fish={fish} shiny={shiny} />
+          <TiltCard sheen={shiny}>
+            <FishCard fish={fish} shiny={shiny} />
+          </TiltCard>
         </div>
+        <p className="muted collection-viewer-hint">Drag the card to tilt it</p>
         <button ref={closeButton} onClick={onClose}>
           Close
         </button>

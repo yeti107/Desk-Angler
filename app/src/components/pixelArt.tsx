@@ -2,7 +2,8 @@ import type { Cosmetic } from "../game/cosmetics";
 
 // Turns a pixel grid (one character per pixel, see BASE_COLOURS in
 // game/cosmetics.ts) into SVG squares. Characters with no colour, like ".",
-// are left see-through. Shared by the lake scene and the Customise window.
+// are left see-through. Shared by the lake scene, the widget and the (parked)
+// Customise page.
 export function drawGrid(
   grid: string[],
   colours: Record<string, string>,
@@ -38,10 +39,14 @@ export function drawPet(
   x: number,
   y: number,
 ) {
+  const layer = pet.layer;
+  if (!layer) {
+    return null;
+  }
   return (
     <g className="pet">
-      {drawGrid(pet.layer.rows, colours, x, y)}
-      {pet.layer.parts?.map((part) => (
+      {drawGrid(layer.rows, colours, x, y)}
+      {layer.parts?.map((part) => (
         <g key={part.name} className={`pet-part pet-${part.name}`}>
           {drawGrid(part.rows, colours, x, y)}
         </g>

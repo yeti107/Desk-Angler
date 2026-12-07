@@ -6,6 +6,7 @@ import Fisherman from "./components/Fisherman";
 import {
   JournalSpread,
   JournalTabs,
+  SettingsCog,
   DESIGN_SCALE,
   JOURNAL_ZOOM,
   type JournalTab,
@@ -49,15 +50,11 @@ import {
 } from "./game/gold";
 import {
   buyItem,
-  getCosmetic,
-  isOwned,
   loadEquipped,
   loadOwnedCosmetics,
-  saveEquipped,
   saveOwnedCosmetics,
   type Cosmetic,
   type Equipped,
-  type Slot,
 } from "./game/cosmetics";
 import {
   loadSpeciesStats,
@@ -68,26 +65,29 @@ import {
 } from "./game/speciesStats";
 import { INITIAL_PRESENCE, updatePresence } from "./presence";
 import { onTogglePauseRequest, publishSessionInfo } from "./widgetBridge";
-import {
-  onEquipRequest,
-  openCustomiseWindow,
-  publishCosmetics,
-} from "./customiseBridge";
 import { useCameraWhileVisible } from "./useCameraWhileVisible";
 
 type SessionState = "idle" | "running" | "ended";
 // Which screen to show while no session is running.
 type Page = "home" | "collection" | "market" | "shop" | "settings";
 
-// The journal's coloured tabs, from the left: red, green, blue, yellow,
-// purple. The labels are short to fit the tabs; the title is the full name.
+// The journal's coloured tabs, from the left: red, green, blue, yellow
+// (purple and teal are empty for now). The labels are short to fit the
+// tabs; the title is the full name. Settings opens from the cog instead.
 const TABS: JournalTab<Page>[] = [
   { page: "home", label: "Home", title: "Home" },
   { page: "collection", label: "Fish", title: "Collection" },
   { page: "market", label: "Sell", title: "Market" },
   { page: "shop", label: "Shop", title: "Shop" },
-  { page: "settings", label: "Gear", title: "Settings" },
 ];
+
+// Where a page sits for page turns: the tabs from left to right, then
+// Settings (the cog, at the far right).
+function pageOrder(page: Page) {
+  return page === "settings"
+    ? TABS.length
+    : TABS.findIndex((tab) => tab.page === page);
+}
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
@@ -119,7 +119,9 @@ function App() {
     loadShinyDiscoveries(inventory),
   );
   const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>(loadOwnedCosmetics);
-  const [equipped, setEquipped] = useState<Equipped>(loadEquipped);
+  // What the fisherman wears. Customising is parked for now (a separate
+  // scene later), so this is only read.
+  const [equipped] = useState<Equipped>(loadEquipped);
   const [distractions, setDistractions] = useState<AppInfo[]>(loadDistractions);
   const [frontmostApp, setFrontmostApp] = useState<AppInfo | null>(null);
   const [presence, setPresence] = useState(INITIAL_PRESENCE);
@@ -208,31 +210,6 @@ function App() {
   useEffect(() => {
     saveOwnedCosmetics(ownedCosmetics);
   }, [ownedCosmetics]);
-
-  useEffect(() => {
-    saveEquipped(equipped);
-  }, [equipped]);
-
-  // Keep the Customise window (if it's open) up to date. It's saved first,
-  // in the effects above, so a Customise window opened later reads the same.
-  useEffect(() => {
-    publishCosmetics({ owned: ownedCosmetics, equipped });
-  }, [ownedCosmetics, equipped]);
-
-  // The Customise window asks; this window owns the outfit, so it decides.
-  // Only items the player owns can be worn.
-  useEffect(() => {
-    return onEquipRequest(({ slot, id }) => {
-      const item = getCosmetic(id);
-      if (id !== undefined && (item === undefined || item.slot !== slot)) {
-        return;
-      }
-      if (item !== undefined && !isOwned(item, loadOwnedCosmetics())) {
-        return;
-      }
-      equipCosmetic(slot, id);
-    });
-  }, []);
 
   useCameraWhileVisible(session === "running");
 
@@ -333,13 +310,6 @@ function App() {
     setOwnedCosmetics(result.owned);
   }
 
-  // Copies the equipped object and changes one slot. `[slot]: id` is a
-  // computed key: it uses the value of `slot` ("hat", "pet", ...) as the
-  // key name, the same trick as the Market's selection.
-  function equipCosmetic(slot: Slot, id: string | undefined) {
-    setEquipped((previous) => ({ ...previous, [slot]: id }));
-  }
-
   // Plays a page turn over the journal. Wrapped in useCallback so screens
   // that get it from PageTurnContext don't re-render for a new function
   // every time App does.
@@ -354,8 +324,8 @@ function App() {
     if (next === page) {
       return;
     }
-    const from = TABS.findIndex((tab) => tab.page === page);
-    const to = TABS.findIndex((tab) => tab.page === next);
+    const from = pageOrder(page);
+    const to = pageOrder(next);
     turnPage(to > from ? "forward" : "back");
     setPage(next);
   }
@@ -453,7 +423,6 @@ function App() {
                 <button className="primary start-button" onClick={startSession}>
                   Start Session
                 </button>
-                <button onClick={() => openCustomiseWindow()}>Customise</button>
               </div>
             }
           />
@@ -513,6 +482,11 @@ function App() {
                 tabs={TABS}
                 current={page}
                 onSelect={selectTab}
+                disabled={session !== "idle"}
+              />
+              <SettingsCog
+                active={page === "settings"}
+                onClick={() => selectTab("settings")}
                 disabled={session !== "idle"}
               />
               <div className="journal-gold" title="Gold">

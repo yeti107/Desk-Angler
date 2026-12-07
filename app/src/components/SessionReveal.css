@@ -185,8 +185,27 @@
   transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
+/* Face-up, and tilted while dragged (SessionReveal sets --tilt-x/y). This
+   stays the same list of rotations with or without a tilt: if the list
+   changed shape, the browser would blend the two the long way round and the
+   card would re-flip. */
 .reveal-card.is-flipped .reveal-card-inner {
-  transform: rotateY(180deg);
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(180deg + var(--tilt-y, 0deg)));
+}
+
+/* A landed face-up card can be grabbed and dragged to tilt it. */
+.app button.reveal-card.can-tilt {
+  cursor: grab;
+  touch-action: none;
+}
+
+.app button.reveal-card.is-tilting {
+  cursor: grabbing;
+}
+
+/* No button press-down while it's held and tilting. */
+.app button.reveal-card.is-tilting:active:not(:disabled) {
+  transform: none;
 }
 
 .reveal-face {
@@ -425,12 +444,10 @@
 
 /* ---------- Shiny holo foil ---------- */
 
-/* Where the cursor is. SessionReveal overrides these while tilting. */
+/* Where the foil sits. SessionReveal overrides these while tilting. */
 .reveal-holo {
   --holo-x: 50%;
   --holo-y: 50%;
-  --tilt-x: 0deg;
-  --tilt-y: 0deg;
   /* The foil colours: rainbow for a shiny. */
   --foil-1: var(--shiny-1);
   --foil-2: var(--shiny-2);
@@ -455,15 +472,8 @@
   overflow: hidden;
 }
 
-/* Lean toward the cursor. This stays the same list of rotations with or
-   without a cursor: if the list changed shape when the cursor left, the
-   browser would blend the two the long way round and the card would re-flip. */
-.reveal-card.reveal-holo.is-flipped .reveal-card-inner {
-  transform: rotateX(var(--tilt-x)) rotateY(calc(180deg + var(--tilt-y)));
-}
-
 /* The quick transition keeps the card feeling attached to the cursor. */
-.reveal-card.reveal-holo.is-flipped.is-tilting .reveal-card-inner {
+.reveal-card.is-flipped.is-tilting .reveal-card-inner {
   transition: transform 0.08s linear;
 }
 
@@ -527,7 +537,7 @@
   z-index: 2;
 }
 
-/* While tilting, the sweeping sheen becomes a glare under the cursor. */
+/* While tilting, the sweeping sheen becomes a glare that moves with it. */
 .reveal-holo.is-flipped.is-tilting .reveal-front::after {
   background: radial-gradient(
     circle at var(--holo-x) var(--holo-y),

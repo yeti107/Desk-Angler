@@ -164,7 +164,7 @@
   }
 }
 
-/* The pet. Used by the lake scene, the widget and the Customise window, so
+/* The pet. Used by the lake scene, the widget and the (parked) Customise page, so
    these rules aren't scoped to .fisherman-scene.
 
    Frames work by showing one group and hiding the other. Each pair shares a

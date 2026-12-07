@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getFish } from "../game/fish";
 import { describeSize, getPrice, type CaughtFish } from "../game/inventory";
 import FishSprite from "./FishSprite";
@@ -9,8 +9,12 @@ import "./SessionReveal.css";
 // The most face-down cards drawn in the pile. More catches than this still
 // work; the pile just stops growing.
 const MAX_PILE_LAYERS = 6;
-// How far a shiny card leans toward the cursor, in degrees.
-const MAX_TILT_DEGREES = 14;
+// Dragging a face-up card tilts it: this many degrees per pixel dragged, up
+// to the most it tilts. A press that moves less than DRAG_START_PX is still a
+// tap (flip / next card).
+const DEGREES_PER_PIXEL = 0.35;
+const MAX_TILT_DEGREES = 30;
+const DRAG_START_PX = 4;
 // How many pixel sparkles burst out when a shiny is flipped.
 const BURST_SPARKLES = 14;
 
@@ -28,11 +32,15 @@ function SessionReveal({ catches }: SessionRevealProps) {
   const [index, setIndex] = useState(0);
   // [2] Whether that card has been flipped face-up yet.
   const [flipped, setFlipped] = useState(false);
-  // Whether a flipped holo card (shiny or legendary) has finished landing, so
-  // it can follow the mouse without fighting the flip and slam animations.
+  // Whether the flipped card has finished landing, so it can be tilted
+  // without fighting the flip and slam animations.
   const [canTilt, setCanTilt] = useState(false);
-  // Whether the cursor is currently tilting the holo card.
+  // Whether the card is being dragged to tilt it.
   const [tilting, setTilting] = useState(false);
+  // Where a press on the card started, and whether it has moved far enough
+  // to be a drag (then letting go doesn't count as a tap).
+  const press = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
+  const skipNextTap = useRef(false);
 
   // [3] Worked out from the state above, not stored: once the index has gone
   // past the last catch, every card has been seen.
@@ -42,6 +50,10 @@ function SessionReveal({ catches }: SessionRevealProps) {
   // [4] Tapping the big card: flip it if it's face-down, otherwise move on to
   // the next catch (which starts face-down).
   function tapCard() {
+    if (skipNextTap.current) {
+      skipNextTap.current = false;
+      return;
+    }
     if (!flipped) {
       setFlipped(true);
     } else {
@@ -53,7 +65,7 @@ function SessionReveal({ catches }: SessionRevealProps) {
   }
 
   // The big slam is the last part of a holo card's flip (only shinies and
-  // legendaries get it). Once it ends, the card is free to follow the mouse.
+  // legendaries get it). Once it ends, the card is free to tilt.
   // The target check ignores animations on the elements inside the card.
   function finishLanding(event: React.AnimationEvent<HTMLButtonElement>) {
     if (
@@ -64,27 +76,73 @@ function SessionReveal({ catches }: SessionRevealProps) {
     }
   }
 
-  // Passes the cursor position to the CSS, which tilts the card and moves the
-  // foil and glare. Setting the variables directly avoids a React re-render
-  // on every mouse movement.
-  function tiltCard(event: React.PointerEvent<HTMLButtonElement>) {
-    if (!canTilt) {
-      return;
+  // Other cards are free once the flip itself has finished turning.
+  function finishFlip(event: React.TransitionEvent<HTMLButtonElement>) {
+    const isHolo = current.isShiny || getFish(current.fishId)?.rarity === "legendary";
+    if (
+      flipped &&
+      !isHolo &&
+      event.propertyName === "transform" &&
+      (event.target as HTMLElement).classList.contains("reveal-card-inner")
+    ) {
+      setCanTilt(true);
     }
-
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width;
-    const y = (event.clientY - box.top) / box.height;
-    const style = event.currentTarget.style;
-    style.setProperty("--holo-x", `${x * 100}%`);
-    style.setProperty("--holo-y", `${y * 100}%`);
-    style.setProperty("--tilt-x", `${(0.5 - y) * 2 * MAX_TILT_DEGREES}deg`);
-    style.setProperty("--tilt-y", `${(x - 0.5) * 2 * MAX_TILT_DEGREES}deg`);
-    setTilting(true);
   }
 
-  // Clearing the variables lets the card settle back to facing forward.
-  function stopTilt(event: React.PointerEvent<HTMLButtonElement>) {
+  // Tilts the card: x tips the top towards or away from you, y turns it
+  // left or right (degrees). The foil and glare move with it. Setting the
+  // variables directly avoids a React re-render on every mouse movement.
+  function setTilt(element: HTMLElement, x: number, y: number) {
+    const style = element.style;
+    style.setProperty("--tilt-x", `${x}deg`);
+    style.setProperty("--tilt-y", `${y}deg`);
+    style.setProperty("--holo-x", `${50 + (y / MAX_TILT_DEGREES) * 50}%`);
+    style.setProperty("--holo-y", `${50 - (x / MAX_TILT_DEGREES) * 50}%`);
+  }
+
+  function clampTilt(degrees: number) {
+    return Math.max(-MAX_TILT_DEGREES, Math.min(MAX_TILT_DEGREES, degrees));
+  }
+
+  // Pressing on a face-up card that has landed starts a possible drag.
+  function startPress(event: React.PointerEvent<HTMLButtonElement>) {
+    skipNextTap.current = false;
+    if (!canTilt || event.button !== 0) {
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    press.current = { x: event.clientX, y: event.clientY, dragged: false };
+  }
+
+  // Dragging right turns the card right; dragging up tips the top back.
+  function dragCard(event: React.PointerEvent<HTMLButtonElement>) {
+    const start = press.current;
+    if (!start) {
+      return;
+    }
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!start.dragged && Math.hypot(dx, dy) < DRAG_START_PX) {
+      return;
+    }
+    start.dragged = true;
+    setTilting(true);
+    setTilt(
+      event.currentTarget,
+      clampTilt(-dy * DEGREES_PER_PIXEL),
+      clampTilt(dx * DEGREES_PER_PIXEL),
+    );
+  }
+
+  // Letting go: the card settles back to facing forward. If it was dragged,
+  // the click that follows isn't a tap.
+  function endPress(event: React.PointerEvent<HTMLButtonElement>) {
+    const start = press.current;
+    press.current = null;
+    if (!start?.dragged) {
+      return;
+    }
+    skipNextTap.current = event.type === "pointerup";
     const style = event.currentTarget.style;
     style.removeProperty("--holo-x");
     style.removeProperty("--holo-y");
@@ -129,6 +187,7 @@ function SessionReveal({ catches }: SessionRevealProps) {
     current.isShiny ? "reveal-shiny" : "",
     current.isShiny || rarity === "legendary" ? "reveal-holo" : "",
     flipped ? "is-flipped" : "",
+    canTilt ? "can-tilt" : "",
     tilting ? "is-tilting" : "",
   ].join(" ");
 
@@ -174,8 +233,11 @@ function SessionReveal({ catches }: SessionRevealProps) {
           className={cardClasses}
           onClick={tapCard}
           onAnimationEnd={finishLanding}
-          onPointerMove={tiltCard}
-          onPointerLeave={stopTilt}
+          onTransitionEnd={finishFlip}
+          onPointerDown={startPress}
+          onPointerMove={dragCard}
+          onPointerUp={endPress}
+          onPointerCancel={endPress}
           aria-label={flipped ? `${fish?.name ?? "Unknown fish"}. ${isLastCard ? "Finish" : "Next card"}` : "Face-down card. Flip it"}
         >
           <span className="reveal-card-inner">

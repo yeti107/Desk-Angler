@@ -1,173 +1,99 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   COSMETICS,
-  type Cosmetic,
   type Equipped,
   type Slot,
+  SLOT_LABELS,
   equippedItem,
-  fishermanColours,
+  hasLook,
   isOwned,
-  loadEquipped,
-  loadOwnedCosmetics,
 } from "../game/cosmetics";
-import { onCosmetics, requestEquip } from "../customiseBridge";
-import CabinScene from "./CabinScene";
-import { drawGrid } from "./pixelArt";
-// The shared theme. The main window gets it through App.tsx, but this
-// window doesn't load App.
-import "../App.css";
+import Angler from "./Angler";
+import { JournalSpread } from "./Journal";
 import "./Customise.css";
 
-const SLOTS: Slot[] = ["hat", "beard", "coat", "pet"];
+const SLOTS: Slot[] = ["hat", "beard", "top", "undershirt", "bottoms", "pet"];
 
-const SLOT_LABELS: Record<Slot, string> = {
-  hat: "Hat",
-  beard: "Beard",
-  coat: "Coat",
-  pet: "Pet",
+type CustomiseProps = {
+  owned: string[];
+  equipped: Equipped;
+  // `id` undefined means back to the default (or no pet).
+  onEquip: (slot: Slot, id: string | undefined) => void;
 };
 
-// The pet parts that make up its resting pose (the rest are animation frames).
-const ICON_PARTS = ["ears", "tail-a"];
+// PARKED: not reachable from the app (no tab opens it). Customising will be
+// its own scene later. This was the journal's Customise page. Left page: pick a slot, then
+// one of the items you own for it. Right page: the angler wearing it all.
+function Customise({ owned, equipped, onEquip }: CustomiseProps) {
+  const [slot, setSlot] = useState<Slot>("hat");
 
-// A small picture of one item on its own, for the slot boxes and lists.
-// Uses the front view where there is one.
-function ItemIcon({ item }: { item: Cosmetic | undefined }) {
-  if (item === undefined) {
-    return <span className="item-icon empty" aria-hidden="true" />;
-  }
-  const layer = item.front ?? item.layer;
-  const width = Math.max(...layer.rows.map((row) => row.length));
-  const height = layer.rows.length;
-  const colours = fishermanColours([item]);
-  return (
-    <svg
-      className="item-icon"
-      viewBox={`-1 -1 ${width + 2} ${height + 2}`}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      {drawGrid(layer.rows, colours, 0, 0)}
-      {/* A still pet: just its resting pose, no animation frames */}
-      {item.layer.parts
-        ?.filter((part) => ICON_PARTS.includes(part.name))
-        .map((part) => (
-          <g key={part.name}>{drawGrid(part.rows, colours, 0, 0)}</g>
-        ))}
-    </svg>
-  );
-}
-
-// The Customise window: the fisherman in his cabin on the left, and a box
-// per slot on the right. Click a box to list what you own for that slot,
-// then click an item to wear it.
-//
-// The main window owns the saved outfit (see customiseBridge.ts). This
-// window starts from what's saved, asks the main window to equip things,
-// and follows along when it says something changed.
-function Customise() {
-  const [owned, setOwned] = useState<string[]>(loadOwnedCosmetics);
-  const [equipped, setEquipped] = useState<Equipped>(loadEquipped);
-  const [openSlot, setOpenSlot] = useState<Slot | null>(null);
-
-  useEffect(
-    () =>
-      onCosmetics((state) => {
-        setOwned(state.owned);
-        setEquipped(state.equipped);
-      }),
-    [],
+  const worn = equippedItem(equipped, slot);
+  const choices = COSMETICS.filter(
+    (item) => item.slot === slot && hasLook(item) && isOwned(item, owned),
   );
 
-  function equip(slot: Slot, id: string | undefined) {
-    // Show it straight away; the main window confirms a moment later.
-    setEquipped((previous) => ({ ...previous, [slot]: id }));
-    requestEquip({ slot, id });
-  }
-
-  function toggleSlot(slot: Slot) {
-    setOpenSlot((current) => (current === slot ? null : slot));
-  }
-
   return (
-    <div className="app customise">
-      <div className="customise-stage">
-        <CabinScene equipped={equipped} />
-      </div>
+    <JournalSpread
+      left={
+        <div className="customise">
+          <h2>Customise</h2>
 
-      <div className="customise-side">
-        <h1>Customise</h1>
+          <div className="customise-slots" role="tablist" aria-label="Part">
+            {SLOTS.map((s) => (
+              <button
+                key={s}
+                role="tab"
+                aria-selected={s === slot}
+                className={s === slot ? "chip active" : "chip"}
+                onClick={() => setSlot(s)}
+              >
+                {SLOT_LABELS[s]}
+              </button>
+            ))}
+          </div>
 
-        <ul className="customise-slots">
-          {SLOTS.map((slot) => {
-            const worn = equippedItem(equipped, slot);
-            const isOpen = openSlot === slot;
-            const choices = COSMETICS.filter(
-              (item) => item.slot === slot && isOwned(item, owned),
-            );
-
-            return (
-              <li key={slot} className={isOpen ? "customise-slot open" : "customise-slot"}>
+          <ul className="customise-items" role="tabpanel" aria-label={SLOT_LABELS[slot]}>
+            {/* The pet slot is the only one that can be empty. */}
+            {slot === "pet" && (
+              <li>
                 <button
-                  className="slot-box"
-                  aria-expanded={isOpen}
-                  onClick={() => toggleSlot(slot)}
+                  className={worn === undefined ? "customise-item worn" : "customise-item"}
+                  aria-pressed={worn === undefined}
+                  onClick={() => onEquip("pet", undefined)}
                 >
-                  <ItemIcon item={worn} />
-                  <span className="slot-text">
-                    <span className="slot-label">{SLOT_LABELS[slot]}</span>
-                    <span className="slot-item">{worn?.name ?? "None"}</span>
-                  </span>
-                  <span className="slot-arrow" aria-hidden="true">
-                    {isOpen ? "▴" : "▾"}
-                  </span>
+                  No pet
                 </button>
-
-                {isOpen && (
-                  <ul className="slot-options">
-                    {/* The pet slot is the only one that can be empty. */}
-                    {slot === "pet" && (
-                      <li>
-                        <button
-                          className={worn === undefined ? "slot-option worn" : "slot-option"}
-                          aria-pressed={worn === undefined}
-                          onClick={() => equip("pet", undefined)}
-                        >
-                          <ItemIcon item={undefined} />
-                          No pet
-                        </button>
-                      </li>
-                    )}
-
-                    {choices.map((item) => {
-                      const isWorn = worn?.id === item.id;
-                      return (
-                        <li key={item.id}>
-                          <button
-                            className={isWorn ? "slot-option worn" : "slot-option"}
-                            aria-pressed={isWorn}
-                            onClick={() => equip(slot, item.id)}
-                          >
-                            <ItemIcon item={item} />
-                            {item.name}
-                          </button>
-                        </li>
-                      );
-                    })}
-
-                    {slot === "pet" && choices.length === 0 && (
-                      <li className="muted slot-hint">Pets can be bought in the Shop.</li>
-                    )}
-                  </ul>
-                )}
               </li>
-            );
-          })}
-        </ul>
+            )}
+            {choices.map((item) => {
+              const isWorn = worn?.id === item.id;
+              return (
+                <li key={item.id}>
+                  <button
+                    className={isWorn ? "customise-item worn" : "customise-item"}
+                    aria-pressed={isWorn}
+                    onClick={() => onEquip(slot, item.id)}
+                  >
+                    {item.name}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
 
-        <p className="muted customise-hint">More outfits are in the Shop.</p>
-      </div>
-    </div>
+          <p className="muted customise-hint">
+            {slot === "pet" && choices.length === 0
+              ? "Pets can be bought in the Shop."
+              : "More in the Shop."}
+          </p>
+        </div>
+      }
+      right={
+        <div className="customise-stage">
+          <Angler equipped={equipped} />
+        </div>
+      }
+    />
   );
 }
 

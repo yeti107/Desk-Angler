@@ -252,6 +252,7 @@
 }
 
 .collection-thumb-card {
+  position: relative;
   display: block;
   width: 200px;
   height: 280px;
@@ -377,6 +378,11 @@
 .collection-viewer-card {
   width: 200px;
   height: 280px;
+}
+
+.app .collection-viewer-hint {
+  margin: 0;
+  font-size: 11px;
 }
 
 /* Reduced motion: no sheen. */

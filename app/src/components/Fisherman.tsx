@@ -25,7 +25,7 @@ type FishermanProps = {
 
 // The fisherman's body, seated on the end of the dock and facing right. Each
 // character is one pixel; see BASE_COLOURS in game/cosmetics.ts for what the
-// letters mean. The hat, beard and coat rows are empty: those come from
+// letters mean. The hat, beard and top rows are empty: those come from
 // whichever items he has equipped (see COSMETICS), drawn on top.
 const FISHERMAN_BODY = [
   "............",
@@ -51,8 +51,10 @@ const FISHERMAN_BODY = [
 ];
 
 // Drawing order: later items cover earlier ones. The beard goes over the
-// coat (the long beard hangs down it) and the hat goes over everything.
-const LAYER_ORDER: Slot[] = ["coat", "beard", "hat"];
+// top (the long beard hangs down it) and the hat goes over everything.
+const LAYER_ORDER: Slot[] = ["top", "beard", "hat"];
+// Items that only change colours here (the waders).
+const COLOUR_ONLY: Slot[] = ["bottoms"];
 
 // Where the pet's top-left corner goes: sitting on the tackle box in the
 // full scene, and on the dock to the left of the bucket in the widget cutout.
@@ -87,11 +89,18 @@ function Fisherman({
   cutout = false,
   equipped = {},
 }: FishermanProps) {
-  const layers = LAYER_ORDER.map((slot) => equippedItem(equipped, slot)).filter(
-    (item) => item !== undefined,
-  );
+  // Each worn item that has a side view, with that view.
+  const layers = LAYER_ORDER.flatMap((slot) => {
+    const item = equippedItem(equipped, slot);
+    return item?.layer ? [{ item, layer: item.layer }] : [];
+  });
+  const recolours = COLOUR_ONLY.flatMap((slot) => {
+    const item = equippedItem(equipped, slot);
+    return item ? [item] : [];
+  });
   const pet = equippedItem(equipped, "pet");
-  const colours = fishermanColours(pet ? [...layers, pet] : layers);
+  const worn = [...recolours, ...layers.map(({ item }) => item)];
+  const colours = fishermanColours(pet ? [...worn, pet] : worn);
   const petSpot = cutout ? PET_CUTOUT : PET_SCENE;
 
   let className = "fisherman-scene";
@@ -232,13 +241,13 @@ function Fisherman({
 
       {/* The fisherman: his body, then each item he's wearing on top */}
       <g>{drawGrid(FISHERMAN_BODY, colours, FISHERMAN_X, FISHERMAN_Y)}</g>
-      {layers.map((item) => (
+      {layers.map(({ item, layer }) => (
         <g key={item.slot}>
           {drawGrid(
-            item.layer.rows,
+            layer.rows,
             colours,
-            FISHERMAN_X + (item.layer.left ?? 0),
-            FISHERMAN_Y + item.layer.top,
+            FISHERMAN_X + (layer.left ?? 0),
+            FISHERMAN_Y + layer.top,
           )}
         </g>
       ))}

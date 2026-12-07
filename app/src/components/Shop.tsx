@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { COSMETICS, type Cosmetic, type Slot, isOwned } from "../game/cosmetics";
+import {
+  COSMETICS,
+  SLOT_LABELS,
+  type Cosmetic,
+  type Slot,
+  hasLook,
+  isOwned,
+} from "../game/cosmetics";
 import { JournalSpread } from "./Journal";
 import "./Shop.css";
 
@@ -9,21 +16,15 @@ type ShopProps = {
   onBuy: (item: Cosmetic) => void;
 };
 
-const SLOT_LABELS: Record<Slot, string> = {
-  hat: "Hat",
-  beard: "Beard",
-  coat: "Coat",
-  pet: "Pet",
-};
+const SLOTS: Slot[] = ["hat", "beard", "top", "undershirt", "bottoms", "pet"];
 
-const SLOTS: Slot[] = ["hat", "beard", "coat", "pet"];
-
-// The Shop is for buying only. Wearing things happens in the Customise
-// window (the button on Home).
+// The Shop is for buying only. Wearing things will come with the
+// customise scene (parked for now). Items with no art for the new angler
+// yet aren't sold.
 function Shop({ gold, owned, onBuy }: ShopProps) {
   const [slot, setSlot] = useState<Slot>("hat");
 
-  const items = COSMETICS.filter((item) => item.slot === slot);
+  const items = COSMETICS.filter((item) => item.slot === slot && hasLook(item));
 
   // Left page: what the shop is and the item types. Right page: the items.
   return (
@@ -31,7 +32,7 @@ function Shop({ gold, owned, onBuy }: ShopProps) {
       left={
         <div className="shop">
           <h2>Shop</h2>
-          <p className="muted">Bought items can be worn from Customise on the Home screen.</p>
+          <p className="muted">Bought items can be worn once customising is added.</p>
 
           <div className="shop-slots" role="tablist">
             {SLOTS.map((s) => (

@@ -1,9 +1,18 @@
 import { loadJson, saveJson } from "../storage";
 
-// The parts of the fisherman you can change. The fisherman always wears one
-// hat, one beard and one coat (a free default if you haven't picked one);
-// the pet is optional.
-export type Slot = "hat" | "beard" | "coat" | "pet";
+// The parts of the angler you can change. He always wears one of each (a
+// free default if you haven't picked one); the pet is optional.
+export type Slot = "hat" | "beard" | "top" | "undershirt" | "bottoms" | "pet";
+
+// Each slot's name, as shown in the Shop.
+export const SLOT_LABELS: Record<Slot, string> = {
+  hat: "Hat",
+  beard: "Beard",
+  top: "Top",
+  undershirt: "Undershirt",
+  bottoms: "Bottoms",
+  pet: "Pet",
+};
 
 // A named piece of a layer that can be animated on its own (the cat's tail,
 // ears and eyelids). It's drawn at the same spot as the layer, and CSS
@@ -20,6 +29,17 @@ export type Layer = {
   parts?: LayerPart[];
 };
 
+// How an item looks on the angler in the journal's Customise page (the
+// 64x96 wading angler, see Angler.tsx). The defaults are {}: his own art.
+// - tint: his own art for that slot, recoloured to this colour (shading kept).
+// - art: a drawing of the whole slot on the 64x96 grid, see-through
+//   everywhere else, used in place of his own art. Import the PNG and put it
+//   here.
+export type Look = {
+  tint?: string;
+  art?: string;
+};
+
 export type Cosmetic = {
   id: string;
   name: string;
@@ -27,40 +47,43 @@ export type Cosmetic = {
   // 0 means everyone owns it from the start.
   price: number;
   // Side view, as he sits on the dock in the lake scene and the widget.
-  layer: Layer;
-  // Front view, as he stands in the Customise window. Not used for pets.
-  front?: Layer;
-
+  // Undershirts don't show there, so they have none.
+  layer?: Layer;
+  // How it looks on the angler in Customise. Items without one have no art
+  // for the new angler yet, so they're hidden from the Shop and Customise.
+  look?: Look;
+  // Colour changes for the side view (letters from BASE_COLOURS).
   colours?: Record<string, string>;
 };
 
-// The fisherman's colours before any item changes them. Recoloured items
-// must also change the matching highlight/shadow letters (I, u, z, d).
+// The side view's colours before any item changes them, matched to the
+// wading angler. Recoloured items must also change the matching
+// highlight/shadow letters (I, u, z, d).
 export const BASE_COLOURS: Record<string, string> = {
-  o: "#2a1d14", // outline
-  H: "#c9b26a", // hat
-  h: "#a08a48", // hat shadow and brim
-  I: "#e3d08e", // hat highlight
-  s: "#f0c8a0", // skin
-  S: "#d9a57e", // skin shadow
-  e: "#141414", // eye
+  o: "#1c1a1b", // outline
+  H: "#5b564c", // hat
+  h: "#3c3934", // hat shadow and brim
+  I: "#6f6a5e", // hat highlight
+  s: "#6d4c43", // skin
+  S: "#4d3a39", // skin shadow
+  e: "#1d181a", // eye
   m: "#8a4a3a", // mouth
-  B: "#7a4a2a", // beard
-  b: "#946038", // beard highlight
-  d: "#5e3820", // beard shadow
-  y: "#f2c230", // raincoat
-  Y: "#c99a1c", // raincoat shadow
-  u: "#ffdc66", // raincoat highlight
-  z: "#8a6a14", // buttons, seams and stitching
-  g: "#3f7a4a", // waders
-  G: "#2d5a36", // waders shadow
-  k: "#2b2b2b", // boots
-  K: "#4a4a4a", // boot highlight
+  B: "#392e31", // beard
+  b: "#4a3c3e", // beard highlight
+  d: "#281d23", // beard shadow
+  y: "#585357", // jumper
+  Y: "#474348", // jumper shadow
+  u: "#6a6570", // jumper highlight
+  z: "#2a282d", // buttons, seams and stitching
+  g: "#3c3934", // waders
+  G: "#302d2a", // waders shadow
+  k: "#242121", // boots
+  K: "#3d3735", // boot highlight
 };
 
-// The original shapes, shared by the default items and their recoloured
+// The side-view shapes, shared by the default items and their recoloured
 // versions (a "red bucket hat" is the bucket hat with different colours).
-// Side views are 12 pixels wide, front views 14.
+// Side views are 12 pixels wide.
 const BUCKET_HAT: Layer = {
   top: 0,
   rows: [
@@ -68,16 +91,6 @@ const BUCKET_HAT: Layer = {
     "..oHIIHHHo..",
     "..ohhhhhho..",
     "oohHHHHHHhoo",
-  ],
-};
-
-const BUCKET_HAT_FRONT: Layer = {
-  top: 0,
-  rows: [
-    "....oooooo....",
-    "...oHIIHHHo...",
-    "...ohhhhhho...",
-    ".ohHHHHHHHHho.",
   ],
 };
 
@@ -89,17 +102,8 @@ const SHORT_BEARD: Layer = {
   ],
 };
 
-const SHORT_BEARD_FRONT: Layer = {
-  top: 6,
-  rows: [
-    "...oB....Bo...",
-    "...oBbmmbBo...",
-    "....oBdBBo....",
-  ],
-};
-
 // Includes his hand holding the rod (the "sss" on the right).
-const RAINCOAT: Layer = {
+const JUMPER: Layer = {
   top: 8,
   rows: [
     ".oYuuyyyyo..",
@@ -107,21 +111,6 @@ const RAINCOAT: Layer = {
     "oYyyyYyysss.",
     "oYyyyYyzyo..",
     "oYYyyYyyyo..",
-  ],
-};
-
-// Arms at his sides, hands poking out of the sleeves.
-const RAINCOAT_FRONT: Layer = {
-  top: 9,
-  rows: [
-    "..ooyyyyyyoo..",
-    ".oYuyyyYyyyYo.",
-    ".oYuyyyzyyyYo.",
-    "oYYyyyyYyyyYYo",
-    "oYoyyyyzyyyoYo",
-    "oYoyyyyYyyyoYo",
-    "osoyyyyzyyyoso",
-    ".o.oYYYYYYo.o.",
   ],
 };
 
@@ -133,7 +122,7 @@ export const COSMETICS: Cosmetic[] = [
     slot: "hat",
     price: 0,
     layer: BUCKET_HAT,
-    front: BUCKET_HAT_FRONT,
+    look: {},
   },
   {
     id: "red-bucket-hat",
@@ -141,7 +130,7 @@ export const COSMETICS: Cosmetic[] = [
     slot: "hat",
     price: 150,
     layer: BUCKET_HAT,
-    front: BUCKET_HAT_FRONT,
+    look: { tint: "#8e3a2c" },
     colours: { H: "#c0392b", h: "#922b21", I: "#e2604f" },
   },
   {
@@ -157,15 +146,6 @@ export const COSMETICS: Cosmetic[] = [
         "...oHIHHHo..",
         "..oHHIHHHHo.",
         "..ohHhHhHhHo",
-      ],
-    },
-    front: {
-      top: 0,
-      rows: [
-        ".....oPPo.....",
-        "....oHIHHo....",
-        "...oHIHHHHo...",
-        "..ohHhHhHhHo..",
       ],
     },
     colours: { H: "#3f6fa8", h: "#2c5080", I: "#6a95c8", P: "#f4f0e6" },
@@ -187,15 +167,6 @@ export const COSMETICS: Cosmetic[] = [
         "ohHhHhHhHhHhho",
       ],
     },
-    front: {
-      top: 0,
-      rows: [
-        ".....oooo.....",
-        "....oHIHHo....",
-        "...oRRRRRRo...",
-        "ohHhHhHhHhHhho",
-      ],
-    },
     colours: { H: "#e8cf7a", h: "#c9a94e", I: "#f6e6a8", R: "#b8433a" },
   },
 
@@ -206,7 +177,7 @@ export const COSMETICS: Cosmetic[] = [
     slot: "beard",
     price: 0,
     layer: SHORT_BEARD,
-    front: SHORT_BEARD_FRONT,
+    look: {},
   },
   {
     id: "grey-beard",
@@ -214,7 +185,7 @@ export const COSMETICS: Cosmetic[] = [
     slot: "beard",
     price: 150,
     layer: SHORT_BEARD,
-    front: SHORT_BEARD_FRONT,
+    look: { tint: "#8f8c88" },
     colours: { B: "#8c8c8c", b: "#b5b5b5", d: "#6a6a6a" },
   },
   {
@@ -222,7 +193,7 @@ export const COSMETICS: Cosmetic[] = [
     name: "Long beard",
     slot: "beard",
     price: 350,
-    // Hangs down over the coat; beards are drawn after coats.
+    // Hangs down over the top; beards are drawn after tops.
     layer: {
       top: 6,
       rows: [
@@ -233,50 +204,47 @@ export const COSMETICS: Cosmetic[] = [
         ".....obo....",
       ],
     },
-    front: {
-      top: 6,
-      rows: [
-        "...oB....Bo...",
-        "...oBbmmbBo...",
-        "...oBBdBBBo...",
-        "....oBbBdo....",
-        ".....oBBo.....",
-        "......oo......",
-      ],
-    },
   },
 
-  // Coats
+  // Tops
   {
-    id: "yellow-raincoat",
-    name: "Yellow raincoat",
-    slot: "coat",
+    id: "wool-jumper",
+    name: "Wool jumper",
+    slot: "top",
     price: 0,
-    layer: RAINCOAT,
-    front: RAINCOAT_FRONT,
+    layer: JUMPER,
+    look: {},
   },
   {
-    id: "green-raincoat",
-    name: "Green raincoat",
-    slot: "coat",
+    id: "green-jumper",
+    name: "Green jumper",
+    slot: "top",
     price: 150,
-    layer: RAINCOAT,
-    front: RAINCOAT_FRONT,
+    layer: JUMPER,
+    look: { tint: "#4f7a46" },
     colours: { y: "#5aa552", Y: "#3f7f3a", u: "#7fc677", z: "#2c5a28" },
   },
   {
-    id: "blue-raincoat",
-    name: "Blue raincoat",
-    slot: "coat",
+    id: "blue-jumper",
+    name: "Blue jumper",
+    slot: "top",
     price: 150,
-    layer: RAINCOAT,
-    front: RAINCOAT_FRONT,
+    layer: JUMPER,
+    look: { tint: "#3f5f8a" },
     colours: { y: "#4a8ccf", Y: "#336aa3", u: "#78b0e6", z: "#23507e" },
+  },
+  {
+    id: "yellow-raincoat",
+    name: "Yellow raincoat",
+    slot: "top",
+    price: 150,
+    layer: JUMPER,
+    colours: { y: "#f2c230", Y: "#c99a1c", u: "#ffdc66", z: "#8a6a14" },
   },
   {
     id: "patched-coat",
     name: "Patched wool coat",
-    slot: "coat",
+    slot: "top",
     price: 400,
     // The z pixels are the stitches around the patches.
     layer: {
@@ -289,20 +257,40 @@ export const COSMETICS: Cosmetic[] = [
         "oYzyyYyzyo..",
       ],
     },
-    front: {
-      top: 9,
-      rows: [
-        "..ooyyyyyyoo..",
-        ".oYuyyyYypzYo.",
-        ".oYuyyyzyppYo.",
-        "oYYyyyyYyyyYYo",
-        "oYoppyyzyyyoYo",
-        "oYozpyyYyyyoYo",
-        "osoyyyyzyyyoso",
-        ".o.oYYYYYYo.o.",
-      ],
-    },
     colours: { y: "#8a6a4a", Y: "#6e5238", u: "#a4825e", z: "#3e2c1c", p: "#5f7f5a" },
+  },
+
+  // Undershirts (only seen in Customise: the side view's jumper covers it)
+  {
+    id: "henley",
+    name: "Grey henley",
+    slot: "undershirt",
+    price: 0,
+    look: {},
+  },
+  {
+    id: "cream-henley",
+    name: "Cream henley",
+    slot: "undershirt",
+    price: 100,
+    look: { tint: "#b3a68a" },
+  },
+
+  // Bottoms (the waders and boots)
+  {
+    id: "waders",
+    name: "Waders",
+    slot: "bottoms",
+    price: 0,
+    look: {},
+  },
+  {
+    id: "olive-waders",
+    name: "Olive waders",
+    slot: "bottoms",
+    price: 200,
+    look: { tint: "#4d5a37" },
+    colours: { g: "#4d5a37", G: "#3a4429" },
   },
 
   // Pets. The scene decides where the pet sits, so top is unused.
@@ -314,6 +302,7 @@ export const COSMETICS: Cosmetic[] = [
     name: "Cat",
     slot: "pet",
     price: 2000,
+    look: {},
     layer: {
       top: 0,
       rows: [
@@ -347,18 +336,26 @@ export const COSMETICS: Cosmetic[] = [
       T: "#b8642a",
       n: "#f6a5c0",
       w: "#f6eadc",
+      e: "#141414",
     },
   },
 ];
 
-// What the fisherman wears in each slot when nothing else is equipped.
+// What the angler wears in each slot when nothing else is equipped.
 // There is no default pet.
 const DEFAULT_ITEMS: Record<Slot, string | undefined> = {
   hat: "bucket-hat",
   beard: "short-beard",
-  coat: "yellow-raincoat",
+  top: "wool-jumper",
+  undershirt: "henley",
+  bottoms: "waders",
   pet: undefined,
 };
+
+// Can it be shown on the angler in Customise (and sold in the Shop)?
+export function hasLook(item: Cosmetic) {
+  return item.look !== undefined;
+}
 
 // Slot -> id of the equipped item. A missing slot means the default.
 export type Equipped = Partial<Record<Slot, string>>;

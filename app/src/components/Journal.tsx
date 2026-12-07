@@ -22,8 +22,8 @@ export type JournalTab<Page extends string> = {
 };
 
 type JournalTabsProps<Page extends string> = {
-  // In order from the left: red, green, blue, yellow, purple. The 6th (teal)
-  // tab is drawn empty until there's a screen for it.
+  // In order from the left: red, green, blue, yellow, purple, teal. Painted
+  // tabs with no screen are left empty.
   tabs: JournalTab<Page>[];
   current: Page;
   onSelect: (page: Page) => void;
@@ -53,12 +53,6 @@ export function JournalTabs<Page extends string>({
           {tab.label}
         </button>
       ))}
-      {/* The 6th tab: nothing behind it yet. */}
-      <span
-        className="journal-tab is-empty"
-        style={{ "--tab-index": tabs.length } as React.CSSProperties}
-        aria-hidden="true"
-      />
     </nav>
   );
 }
@@ -75,5 +69,50 @@ export function JournalSpread({ left, right }: JournalSpreadProps) {
       <div className="journal-page journal-left">{left}</div>
       <div className="journal-page journal-right">{right}</div>
     </>
+  );
+}
+
+// A pixel cog: 9x9, "#" is ink.
+const COG = [
+  "....#....",
+  ".#.###.#.",
+  "..#####..",
+  ".##...##.",
+  "###...###",
+  ".##...##.",
+  "..#####..",
+  ".#.###.#.",
+  "....#....",
+];
+
+type SettingsCogProps = {
+  // True while the Settings pages are open.
+  active: boolean;
+  onClick: () => void;
+  // True during a session, like the tabs.
+  disabled?: boolean;
+};
+
+// The cog in the top-right corner of the desk: opens Settings.
+export function SettingsCog({ active, onClick, disabled = false }: SettingsCogProps) {
+  return (
+    <button
+      className={`journal-cog${active ? " active" : ""}`}
+      aria-label="Settings"
+      aria-current={active ? "page" : undefined}
+      title="Settings"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+        {COG.flatMap((row, y) =>
+          [...row].map((pixel, x) =>
+            pixel === "#" ? (
+              <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />
+            ) : null,
+          ),
+        )}
+      </svg>
+    </button>
   );
 }

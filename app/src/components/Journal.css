@@ -4,17 +4,13 @@
    --px (3px, the design scale, set on .journal-app). So
    `calc(var(--px) * 19)` means "19 art pixels". */
 
-/* The whole window: the journal fills it exactly (800x600, the art at x4).
-   Overrides the old centred column in .app. */
+/* The whole window: the journal fills it exactly (800x600, the art at x4). */
 .app.journal-app {
   /* Everything inside is laid out at the design scale, x3, then zoomed to
      the window (JOURNAL_ZOOM in Journal.tsx). */
   --px: 3px;
 
-  max-width: none;
   min-height: 100vh;
-  margin: 0;
-  padding: 0;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -95,7 +91,7 @@
 /* ---------- Tabs ---------- */
 
 /* Clickable areas over the six painted tabs: 19x15 art pixels each, 25
-   apart, starting at (28, 6). */
+   apart, starting at (28, 6). Tabs with no screen are left empty. */
 .journal-tabs {
   position: absolute;
   inset: 0;
@@ -150,16 +146,65 @@
   outline-offset: 0;
 }
 
-.journal-tab.is-empty {
-  pointer-events: none;
+/* ---------- Settings cog ---------- */
+
+/* On the desk in the top-right corner: 11x11 art pixels, the cog 9x9
+   inside. */
+.app .journal-cog {
+  position: absolute;
+  left: calc(var(--px) * 186);
+  top: calc(var(--px) * 3);
+  width: calc(var(--px) * 11);
+  height: calc(var(--px) * 11);
+  padding: calc(var(--px) * 1);
+  border: 0;
+  border-radius: calc(var(--px) * 1);
+  background: transparent;
+  box-shadow: none;
+  color: #c9bea6;
+  cursor: pointer;
+}
+
+.journal-cog svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  filter: drop-shadow(0 calc(var(--px) * 0.5) 0 rgba(0, 0, 0, 0.6));
+}
+
+.app .journal-cog:hover:not(:disabled),
+.app .journal-cog:active:not(:disabled) {
+  transform: none;
+  color: #ece3cc;
+}
+
+.app .journal-cog:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Settings open: lit up like an open tab. */
+.app .journal-cog.active {
+  color: #f0c27a;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.app .journal-cog:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.app .journal-cog:focus-visible {
+  outline: calc(var(--px) * 0.7) solid #e8dfc8;
+  outline-offset: 0;
 }
 
 /* ---------- Gold and alerts ---------- */
 
-/* On the desk, to the right of the tabs. */
+/* On the desk, top left, before the tabs. */
 .journal-gold {
   position: absolute;
-  left: calc(var(--px) * 174);
+  left: calc(var(--px) * 2);
   top: calc(var(--px) * 6);
   width: calc(var(--px) * 24);
   height: calc(var(--px) * 15);
