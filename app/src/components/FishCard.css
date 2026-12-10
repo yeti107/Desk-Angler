@@ -1,118 +1,180 @@
-/* The hand-drawn fish card (FishCard.tsx). Everything is measured on the
-   artist's 100x140 grid and shown at x2, so 1 art pixel = 2px here. */
+/* The collectible card (FishCard.tsx). Positions are on the 100x140 grid as
+   percentages (x / 100, y / 140), so they're exact at any whole scale.
+   --s is the scale: screen pixels per grid pixel. No borders, shadows or
+   filters on the layers: the art has them. */
 
-/* Fills its parent (200x280). Written to work whether it's positioned
-   relative or absolute, because the session reveal's holo styles force
-   `position: relative` on it. */
-.card-art {
+.fish-card {
   position: relative;
   display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 4px;
+  flex: none;
   overflow: hidden;
-  /* Keeps the holo foil blending with the card art only. */
-  isolation: isolate;
-}
-
-/* The picture sits at (15, 15) on the grid, under the frame's window. */
-.card-art-fish {
-  position: absolute;
-  left: 30px;
-  top: 30px;
-  width: 140px;
-  height: 122px;
   image-rendering: pixelated;
+  /* The shimmer blends with the card only, not the page behind it. */
+  isolation: isolate;
+  user-select: none;
 }
 
-/* No drawn art yet: the placeholder sprite, centred on dark water. */
-.card-art-fish.is-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(#26302d, #141a19);
-}
-
-/* The rarity frame, picked from card_rarities_sheet.png: one column per
-   rarity, normal on the top row and shiny on the bottom. The sheet is 600x840
-   cards with 24px gaps, shown at 1/3 size. */
-.card-art-frame {
+.fish-card > img,
+.fish-card-shimmer {
   position: absolute;
   inset: 0;
-  background: url("../assets/art/card_rarities_sheet.png")
-    calc(var(--frame-col, 0) * -208px) calc(var(--frame-row, 0) * -288px) /
-    1032px 568px no-repeat;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
+  pointer-events: none;
 }
 
-.card-uncommon .card-art-frame {
-  --frame-col: 1;
+/* ---------- The art ---------- */
+
+/* Standard: the window, x 15, y 15, 70x61. */
+.fish-card > .fish-card-art {
+  left: 15%;
+  top: 10.714286%;
+  width: 70%;
+  height: 43.571429%;
 }
 
-.card-rare .card-art-frame {
-  --frame-col: 2;
+/* Full art: the whole card, with slightly rounded corners. */
+.fish-card-fullart > .fish-card-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--s) * 3px);
 }
 
-/* Column 3 is the epic frame, for when that tier exists. */
-
-.card-legendary .card-art-frame {
-  --frame-col: 4;
-}
-
-.card-art.is-shiny .card-art-frame {
-  --frame-row: 1;
-}
-
-/* The fish's name on the banner (rows 71-88 of the grid). */
-.card-art-name {
+/* No art yet: a dark window. */
+.fish-card-art.is-missing {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 146px;
-  font-family: var(--font-pixel);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 14px;
-  letter-spacing: 1px;
-  text-align: center;
-  text-transform: uppercase;
-  color: #e3d9c2;
-  text-shadow: 0 2px 0 #16151b;
-}
-
-/* The stone plaque (columns 16-84, rows 91-123), less a little padding. */
-.card-art-plaque {
-  position: absolute;
-  left: 36px;
-  top: 186px;
-  width: 128px;
-  height: 56px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  background: #141118;
   font-family: var(--font-pixel);
-  font-size: 11px;
-  line-height: 1.05;
+  font-size: calc(var(--s) * 4px);
+  color: #7a6c58;
+  text-transform: uppercase;
+}
+
+/* ---------- The text ---------- */
+
+.fish-card-name,
+.fish-card-text {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel);
   text-align: center;
   text-transform: uppercase;
-  color: #2b2620;
+  overflow: hidden;
 }
 
-/* Carved-in look: a faint light edge under the letters. */
-.card-art-rarity {
-  color: #4a4238;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.15);
+/* The name, on the banner: x 14, w 72, h 7. One line: too long and it
+   steps down a size (FishCard.tsx). */
+.fish-card-name {
+  left: 14%;
+  top: 52.142857%;
+  width: 72%;
+  height: 5%;
+  font-size: calc(var(--s) * 7.5px);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: #f0e2b8;
+  text-shadow: 0 calc(var(--s) * 1px) 0 #1a1216;
 }
+
+.fish-card-fullart .fish-card-name {
+  top: 64.285714%;
+}
+
+/* The rarity line and flavour text, in the box. Standard: x 20, y 93,
+   60x28, dark ink on parchment. */
+.fish-card-text {
+  left: 20%;
+  top: 66.428571%;
+  width: 60%;
+  height: 20%;
+  flex-direction: column;
+  gap: 0.3em;
+  font-size: calc(var(--s) * 5.5px);
+  line-height: 1.05;
+  color: #2a221c;
+}
+
+/* Full art: x 19, y 108, 62x17, light text on smoked glass. */
+.fish-card-fullart .fish-card-text {
+  left: 19%;
+  top: 77.142857%;
+  width: 62%;
+  height: 12.142857%;
+  gap: 0.15em;
+  color: #d8d0c0;
+}
+
+.fish-card-rarity-line {
+  opacity: 0.8;
+}
+
+/* A shiny full-art card's rarity line is pink, as in the user's preview. */
+.fish-card-fullart.is-shiny .fish-card-rarity-line {
+  color: #d8b0d0;
+  opacity: 1;
+}
+
+/* ---------- Shiny shimmer ---------- */
+
+/* A rainbow drifting across, shown only through the layer's mask (the
+   metal and stones). Stronger for rarer cards (--shine). */
+.fish-card-shimmer {
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  background: linear-gradient(
+    115deg,
+    #ff8fb1,
+    #ffd36e,
+    #8fffc1,
+    #7fc8ff,
+    #c79bff,
+    #ff8fb1,
+    #ffd36e,
+    #8fffc1
+  );
+  background-size: 300% 300%;
+  mix-blend-mode: overlay;
+  opacity: var(--shine);
+  animation: fish-card-shimmer 6s linear infinite;
+}
+
+@keyframes fish-card-shimmer {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+.fish-card.is-paused .fish-card-shimmer {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fish-card-shimmer {
+    animation: none;
+  }
+}
+
+/* ---------- Sheen (TiltCard) ---------- */
 
 /* Shiny sheen: a band of light sweeps across a card, then rests a few
-   seconds (like the shiny tiles, a little brighter). Put it over the card,
-   in a positioned box the card's size. Used on inspected shiny cards. */
+   seconds. Put it over the card, in a positioned box the card's size. Used
+   on inspected shiny cards. */
 .card-sheen {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
   overflow: hidden;
   pointer-events: none;
 }

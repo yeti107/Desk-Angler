@@ -262,9 +262,10 @@
   --uncommon-text: #cdf3da;
   --rare-bg: #33476e;
   --rare-text: #d6e5ff;
+  --epic-bg: #4f3a6e;
+  --epic-text: #ead9ff;
   --legendary-bg: #6a5424;
   --legendary-text: #ffe2a0;
-  --shiny-text: #ffd0f2;
   --shiny-row-bg: #453a4a;
 
   --warning-bg: #5e4b22;
@@ -325,4 +326,12 @@
 .journal-page .session-over .button-row {
   flex-direction: column;
   align-items: stretch;
+}
+
+/* The journal is laid out at x3 and zoomed by 4/3 (JOURNAL_ZOOM in
+   Journal.tsx). This zooms back by 3/4, so inside it 1 CSS pixel is exactly
+   1 screen pixel, and pixel art at a whole-number scale lands on whole
+   screen pixels. Used by the specimen cards and the collectible cards. */
+.screen-scope {
+  zoom: 0.75;
 }

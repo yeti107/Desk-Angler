@@ -60,12 +60,6 @@
   display: none;
 }
 
-/* While dragging, the holo foil follows the tilt (--holo-x / --holo-y)
-   instead of drifting by itself. */
-.tilt-card.is-dragging .holo-foil {
-  animation: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tilt-card-inner {
     transition:

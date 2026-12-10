@@ -1,0 +1,115 @@
+/* Specimen cards (SpecimenCard.tsx). The art is 80x88 with the visible card
+   at (6, 10)-(70, 82), 64x72. The transparent margin holds the tape, shadow
+   and pencil outline, so it's never cropped. */
+
+.specimen-card {
+  position: relative;
+  display: block;
+  width: 80px;
+  height: 88px;
+}
+
+.specimen-card.specimen-x2 {
+  width: 160px;
+  height: 176px;
+}
+
+/* Every layer fills the card and lines up exactly. */
+.specimen-card > img,
+.specimen-tile > .specimen-selected {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* A fish that hasn't been drawn yet: its placeholder sprite in the card's
+   picture area, x 10-64 and y 28-52. */
+.specimen-placeholder {
+  position: absolute;
+  left: 10px;
+  top: 28px;
+  width: 54px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.specimen-x2 .specimen-placeholder {
+  left: 20px;
+  top: 56px;
+  width: 108px;
+  height: 48px;
+}
+
+/* An uncaught fish: just its shape, faint pencil-dark. */
+.specimen-silhouette {
+  filter: brightness(0) opacity(0.35);
+}
+
+/* ---------- The tile in the grid ---------- */
+
+/* Each grid cell is the visible card, 64x72. The 80x88 tile is pulled up
+   and left by its margin, so the margins overlap harmlessly. */
+.specimen-slot {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 72px;
+}
+
+.app button.specimen-tile {
+  position: absolute;
+  left: -6px;
+  top: -10px;
+  width: 80px;
+  height: 88px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+  transition: transform 80ms steps(2);
+}
+
+.app button.specimen-tile:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.app button.specimen-tile:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* Selected or keyboard-focused: the pencil outline, and a 2px lift. */
+.app button.specimen-tile.is-selected,
+.app button.specimen-tile:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.specimen-tile > .specimen-selected {
+  visibility: hidden;
+}
+
+.specimen-tile.is-selected > .specimen-selected,
+.specimen-tile:focus-visible > .specimen-selected {
+  visibility: visible;
+}
+
+/* Reduced motion: no lift. The outline still shows the state. */
+@media (prefers-reduced-motion: reduce) {
+  .app button.specimen-tile,
+  .app button.specimen-tile:hover:not(:disabled),
+  .app button.specimen-tile:active:not(:disabled),
+  .app button.specimen-tile.is-selected,
+  .app button.specimen-tile:focus-visible {
+    transition: none;
+    transform: none;
+  }
+}

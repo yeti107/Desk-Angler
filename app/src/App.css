@@ -30,9 +30,11 @@
   --uncommon-text: #22662b;
   --rare-bg: #dae8fc;
   --rare-text: #1f4f9a;
+  --epic-bg: #ece0fb;
+  --epic-text: #5b2a9a;
   --legendary-bg: #fdefc8;
   --legendary-text: #8a5a00;
-  /* Legendary foil and frames. Bright enough for light and dark mode. */
+  /* Legendary gold (glows and borders). Bright enough for light and dark mode. */
   --gold: #ffc531;
   --gold-light: #fff0a8;
   --gold-deep: #d98f00;
@@ -42,7 +44,6 @@
   --shiny-1: #f4a6dc;
   --shiny-2: #8fd8ff;
   --shiny-3: #ffd970;
-  --shiny-text: #8a3b8f;
   --shiny-pill-text: #4a1f52;
   --shiny-row-bg: #fdf1fb;
   --sparkle: #ffffff;
@@ -80,13 +81,14 @@
     --uncommon-text: #cdf3da;
     --rare-bg: #3b5a96;
     --rare-text: #d6e5ff;
+    --epic-bg: #5a3d8a;
+    --epic-text: #ead9ff;
     --legendary-bg: #7a6328;
     --legendary-text: #ffe2a0;
 
     --shiny-1: #ff9fe0;
     --shiny-2: #8fdcff;
     --shiny-3: #ffe27a;
-    --shiny-text: #ffd0f2;
     --shiny-pill-text: #3a1842;
     --shiny-row-bg: #5a5490;
     --sparkle: #fffbe0;
@@ -243,6 +245,11 @@ html:not(.widget-window) body {
   color: var(--rare-text);
 }
 
+.rarity-epic {
+  background: var(--epic-bg);
+  color: var(--epic-text);
+}
+
 .rarity-legendary {
   background: var(--legendary-bg);
   color: var(--legendary-text);
@@ -314,11 +321,6 @@ html:not(.widget-window) body {
 .fish-sprite {
   display: block;
   flex-shrink: 0;
-}
-
-.fish-sprite.silhouette {
-  color: var(--text-muted);
-  opacity: 0.6;
 }
 
 /* A small fish picture followed by its name, on one line (wraps if the
@@ -459,99 +461,6 @@ html:not(.widget-window) body {
   }
   100% {
     transform: scale(1);
-  }
-}
-
-/* ---------- Rainbow holo foil over hand-drawn art ----------
-   Used on shiny collection tiles and shiny reveal cards. Put it after the
-   frame and before any text, inside a box with `isolation: isolate` (so it
-   only blends with the art, not the page behind).
-   Overlay blending gives dark pixels a faint tint and makes lighter pixels
-   (gold, the fish, the plates) shine in rainbow colours. */
-.holo-foil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    /* Fine diagonal lines, like foil card stock. */
-    repeating-linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0.18) 0 2px,
-      transparent 2px 8px
-    ),
-    linear-gradient(
-      115deg,
-      #ff6b6b,
-      #ffb347,
-      #fff275,
-      #7dff9b,
-      #6bc8ff,
-      #b48cff,
-      #ff6bd5,
-      #ff6b6b
-    );
-  background-size:
-    100% 100%,
-    300% 300%;
-  /* --holo-x / --holo-y let a tilting card steer the rainbow. */
-  background-position:
-    0 0,
-    var(--holo-x, 0%) var(--holo-y, 50%);
-  mix-blend-mode: overlay;
-  opacity: var(--holo-strength);
-  animation: holo-foil-drift 6s ease-in-out infinite alternate;
-}
-
-/* How much rainbow shows, by rarity: barely any on commons and uncommons,
-   quite a bit on rares, and most on legendaries. */
-.holo-foil.holo-common,
-.holo-foil.holo-uncommon {
-  --holo-strength: 0.12;
-}
-
-.holo-foil.holo-rare {
-  --holo-strength: 0.4;
-}
-
-.holo-foil.holo-legendary {
-  --holo-strength: 0.65;
-}
-
-/* Gold foil instead of rainbow, for a plain (non-shiny) legendary. Same
-   lines and movement, at the legendary strength. */
-.holo-foil.holo-gold {
-  background-image:
-    repeating-linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0.18) 0 2px,
-      transparent 2px 8px
-    ),
-    linear-gradient(
-      115deg,
-      var(--gold-deep),
-      var(--gold-light),
-      var(--gold),
-      var(--gold-light),
-      var(--gold-deep)
-    );
-}
-
-@keyframes holo-foil-drift {
-  from {
-    background-position:
-      0 0,
-      0% 40%;
-  }
-  to {
-    background-position:
-      0 0,
-      100% 60%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .holo-foil {
-    animation: none;
   }
 }
 

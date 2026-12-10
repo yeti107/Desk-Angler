@@ -1,11 +1,19 @@
 /* The Collection (Collection.tsx), on the journal's two pages. Sizes are at
-   the design scale: each page is 231 x 336px.
+   the design scale: each page is 231 x 336px. The specimen cards are in
+   screen pixels instead, inside .screen-scope (see Journal.css).
 
-   Left page budget: heading 16 + 2, progress bar 3 + 4, tiles 3 x 96 + 2
-   gaps = 290, page nav 14. That's 329px, so it only just fits; keep it in
-   mind before adding anything to the left page. */
+   Left page budget: heading 16 + 2, progress bar 3 + 6, filters 16 + 6,
+   grid 10 + 3 x 72 + 2 x 12 = 250 screen px (187.5 here), page nav 14.
+   That's about 251px, so there's room for a 4th row if it's ever needed. */
 
 /* ---------- Left page: the area ---------- */
+
+/* The page nav sits at the bottom of the page. */
+.collection-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
 
 .collection-area-head {
   display: flex;
@@ -29,7 +37,7 @@
 /* How much of the area has been caught. */
 .collection-progress {
   height: 3px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.3);
   overflow: hidden;
@@ -41,11 +49,26 @@
   background: var(--text-muted);
 }
 
+/* All / Caught / Missing / Shiny. */
+.collection-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+/* The specimen cards, 4 across, in screen pixels: each cell is the visible
+   card (64x72) with a 12px gap, a 76x84 stride. The top margin leaves room
+   for the first row's tape and pencil outline.
+   The page is 308 screen px wide. Each tile hangs 6px past its cell on the
+   left and 10px on the right, so the grid (292) plus those is exactly 308:
+   the 6px left margin makes it fit with nothing clipped. */
 .collection-grid {
   display: grid;
-  grid-template-columns: repeat(2, 86px);
-  justify-content: space-evenly;
-  row-gap: 1px;
+  grid-template-columns: repeat(4, 64px);
+  grid-auto-rows: 72px;
+  gap: 12px;
+  margin: 10px 0 0 6px;
 }
 
 /* "← River   Page 1 of 5   Deep lake →" */
@@ -54,6 +77,8 @@
   align-items: center;
   justify-content: space-between;
   height: 14px;
+  margin-top: auto;
+  padding-top: 6px;
   font-size: 11px;
 }
 
@@ -77,128 +102,6 @@
 
 .app .collection-turn:active:not(:disabled) {
   transform: none;
-}
-
-/* ---------- The tile ---------- */
-
-/* The artist's 86x96 grid shown at x1: 1 art pixel = 1px. (The sheet is
-   exported at x3, so it's shown at 1/3 of its real size.) */
-.collection-tile {
-  position: relative;
-  display: block;
-  width: 86px;
-  height: 96px;
-  overflow: hidden;
-  border-radius: 2px;
-  /* Keeps the holo foil blending with the tile only. */
-  isolation: isolate;
-}
-
-/* Tiles are buttons that select the fish. Clear the usual button look: the
-   tile art is the button. */
-.app button.collection-tile {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  cursor: pointer;
-}
-
-.app button.collection-tile:hover:not(:disabled) {
-  filter: brightness(1.15);
-}
-
-.app button.collection-tile:active:not(:disabled) {
-  transform: none;
-}
-
-/* The selected tile: a light outline, like the mockup. */
-.app button.collection-tile.is-selected {
-  outline: 2px solid var(--text);
-  outline-offset: -1px;
-}
-
-/* The fish sits in the frame's window: (8, 8) on the grid, 70x61. */
-.collection-tile-art {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  width: 70px;
-  height: 61px;
-  image-rendering: pixelated;
-}
-
-/* Fish without drawn art yet: the old sprite, centred on dark water. */
-.collection-tile-art.is-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(#26302d, #141a19);
-}
-
-/* The frame, picked from collection_tiles_sheet.png: one column per rarity
-   (common, uncommon, rare, epic, legendary), normal on the top row and shiny
-   on the bottom. The 6th tile on the top row is for undiscovered species.
-   In the export, tiles are 258x288 with 16px gaps, so each step is 274px
-   across and 304px down. At 1/3 size that's 91.333px and 101.333px, and the
-   whole sheet (1628x592) is 542.667px x 197.333px. */
-.collection-tile-frame {
-  position: absolute;
-  inset: 0;
-  background: url("../assets/art/collection_tiles_sheet.png")
-    calc(var(--tile-col, 0) * -91.333px)
-    calc(var(--tile-row, 0) * -101.333px) / 542.667px 197.333px no-repeat;
-  image-rendering: pixelated;
-}
-
-.tile-uncommon .collection-tile-frame {
-  --tile-col: 1;
-}
-
-.tile-rare .collection-tile-frame {
-  --tile-col: 2;
-}
-
-/* Column 3 is the epic tile, for when that tier exists. */
-
-.tile-legendary .collection-tile-frame {
-  --tile-col: 4;
-}
-
-.collection-tile.is-shiny .collection-tile-frame {
-  --tile-row: 1;
-}
-
-.collection-tile.is-undiscovered .collection-tile-frame {
-  --tile-col: 5;
-  --tile-row: 0;
-}
-
-/* Shiny: a soft band of light sweeps across the tile, then rests for a few
-   seconds before the next sweep. (The sparkles are in the art.) */
-.collection-tile.is-shiny::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 35%,
-    rgba(255, 255, 255, 0.35) 50%,
-    transparent 65%
-  );
-  transform: translateX(-100%);
-  animation: shiny-tile-sheen 5s ease-in-out 1s infinite;
-}
-
-@keyframes shiny-tile-sheen {
-  0% {
-    transform: translateX(-100%);
-  }
-  30%,
-  100% {
-    transform: translateX(100%);
-  }
 }
 
 /* ---------- Chips (filters and Normal / Shiny) ---------- */
@@ -229,40 +132,30 @@
   color: var(--text-muted);
 }
 
-/* ---------- Right page: filters and details ---------- */
-
-.collection-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 8px;
-}
+/* ---------- Right page: details ---------- */
 
 .collection-fish-top {
   display: flex;
   gap: 8px;
 }
 
-/* The card at half size: the card is drawn for 200x280, so it's zoomed to
-   0.5 rather than redrawn. */
-.collection-thumb {
+/* The specimen card at 2x: 160x176 screen px, with the visible card at
+   (12, 20)-(140, 164). The side and bottom margins (screen px, because of
+   .screen-scope) are pulled in so the card lines up with the page edge.
+   The top margin stays: the tape pokes up into it. */
+.collection-big-card {
   flex: none;
-  width: 100px;
-  height: 140px;
-}
-
-.collection-thumb-card {
-  position: relative;
   display: block;
-  width: 200px;
-  height: 280px;
-  zoom: 0.5;
+  margin: 0 -8px -12px -12px;
 }
 
-/* Not caught yet: the card back. */
-.collection-thumb.is-back {
-  background: url("../assets/art/card_back.png") center / 100% 100% no-repeat;
-  image-rendering: pixelated;
+/* The details under the card: description, then the bite hint. */
+.collection-fish > .collection-description {
+  margin: 6px 0 0;
+}
+
+.collection-hint {
+  font-style: italic;
 }
 
 .collection-fish-info {
@@ -368,26 +261,30 @@
   background: rgba(10, 8, 6, 0.72);
 }
 
+/* The card, with its controls beside it (the card is nearly the window's
+   height, so there's no room underneath). */
 .collection-viewer-body {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
+/* The card at x4 is 400x560 screen px, which is 300x420 here (the journal
+   is zoomed by 4/3). */
 .collection-viewer-card {
-  width: 200px;
-  height: 280px;
+  width: 300px;
+  height: 420px;
+}
+
+.collection-viewer-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 120px;
 }
 
 .app .collection-viewer-hint {
   margin: 0;
   font-size: 11px;
-}
-
-/* Reduced motion: no sheen. */
-@media (prefers-reduced-motion: reduce) {
-  .collection-tile.is-shiny::after {
-    display: none;
-  }
 }

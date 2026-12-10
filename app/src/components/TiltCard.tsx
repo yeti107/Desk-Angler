@@ -2,7 +2,7 @@ import { type ReactNode, useRef } from "react";
 import "./TiltCard.css";
 
 // Click and drag to tilt a card in 3D, to see the art and the shine: the
-// holo foil slides, a glare moves across the face and the shadow shifts.
+// glare moves across the face and the shadow shifts.
 // Let go and it springs back flat.
 //
 // Everything is set as CSS variables straight on the element (not React
@@ -38,9 +38,6 @@ function TiltCard({ children, sheen = false }: TiltCardProps) {
     const down = -x / MAX_TILT_DEGREES;
     style.setProperty("--tilt-x", `${x}deg`);
     style.setProperty("--tilt-y", `${y}deg`);
-    // The foil's rainbow slides with the tilt.
-    style.setProperty("--holo-x", `${50 + across * 50}%`);
-    style.setProperty("--holo-y", `${50 + down * 50}%`);
     // The light catches the side tilted towards it.
     style.setProperty("--glare-x", `${50 - across * 60}%`);
     style.setProperty("--glare-y", `${50 - down * 60}%`);

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { getFish } from "../game/fish";
 import { describeSize, getPrice, type CaughtFish } from "../game/inventory";
 import FishSprite from "./FishSprite";
-import { FISH_CARD_ART } from "./cardArt";
+import { getCardProps } from "./cardArt";
 import FishCard from "./FishCard";
 import "./SessionReveal.css";
 
@@ -90,7 +90,7 @@ function SessionReveal({ catches }: SessionRevealProps) {
   }
 
   // Tilts the card: x tips the top towards or away from you, y turns it
-  // left or right (degrees). The foil and glare move with it. Setting the
+  // left or right (degrees). The glare moves with it. Setting the
   // variables directly avoids a React re-render on every mouse movement.
   function setTilt(element: HTMLElement, x: number, y: number) {
     const style = element.style;
@@ -179,8 +179,6 @@ function SessionReveal({ catches }: SessionRevealProps) {
 
   const fish = getFish(current.fishId);
   const rarity = fish?.rarity ?? "common";
-  // The fish's hand-drawn card art, if it has any yet.
-  const art = fish ? FISH_CARD_ART[fish.id] : undefined;
   const cardClasses = [
     "reveal-card",
     `reveal-${rarity}`,
@@ -198,13 +196,14 @@ function SessionReveal({ catches }: SessionRevealProps) {
   const pileLayers = Math.min(underneath, MAX_PILE_LAYERS);
 
   // [8] Good fish get slammed down onto the pile when flipped, which makes
-  // the cards underneath jolt. A legendary slams harder.
+  // the cards underneath jolt. Epics and legendaries slam harder.
   const isLegendary = rarity === "legendary";
-  const isGood = current.isShiny || rarity === "rare" || isLegendary;
+  const isEpic = rarity === "epic";
+  const isGood = current.isShiny || rarity === "rare" || isEpic || isLegendary;
   const stackClasses = [
     "reveal-stack",
     flipped && isGood ? "is-slammed" : "",
-    isLegendary || current.isShiny ? "slam-big" : "",
+    isLegendary || isEpic || current.isShiny ? "slam-big" : "",
   ].join(" ");
 
   return (
@@ -242,23 +241,19 @@ function SessionReveal({ catches }: SessionRevealProps) {
         >
           <span className="reveal-card-inner">
             <span className="reveal-face reveal-back" aria-hidden="true" />
-            <span className={`reveal-face reveal-front${art ? " has-art" : ""}`}>
-              {fish && art ? (
-                <FishCard fish={fish} shiny={current.isShiny} />
+            {/* The collectible card at x3: 300x420 screen px, which is
+                225x315 here (the journal is zoomed by 4/3). A species no
+                longer in the roster gets a plain "Unknown fish" face. */}
+            <span className={`reveal-face reveal-front${fish ? " has-art" : ""}`}>
+              {fish ? (
+                <span className="screen-scope reveal-card-scope">
+                  <FishCard
+                    {...getCardProps(fish, { shiny: current.isShiny ?? false })}
+                    scale={3}
+                  />
+                </span>
               ) : (
-                <>
-                  {fish && (
-                    <FishSprite fish={fish} size={112} shiny={current.isShiny} />
-                  )}
-                  <span className="reveal-name">{fish?.name ?? "Unknown fish"}</span>
-                  <span className="pill-row">
-                    <span className={`rarity rarity-${rarity}`}>{rarity}</span>
-                    {current.isShiny && (
-                      <span className="rarity rarity-shiny">shiny</span>
-                    )}
-                  </span>
-                  <span className="fish-size">{describeSize(current)}</span>
-                </>
+                <span className="reveal-name">Unknown fish</span>
               )}
             </span>
           </span>
@@ -298,7 +293,7 @@ function SessionReveal({ catches }: SessionRevealProps) {
       {/* The art card has no room for the size, so it goes under the card.
           The line is always there, so the prompt doesn't jump on the flip. */}
       <p className="reveal-size muted">
-        {flipped && art ? describeSize(current) : ""}
+        {flipped ? describeSize(current) : ""}
       </p>
 
       <p className="reveal-prompt muted">

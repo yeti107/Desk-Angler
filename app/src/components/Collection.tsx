@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { AREAS, FISH, type Fish } from "../game/fish";
 import { describeLength, getPrice, type CaughtFish } from "../game/inventory";
 import {
@@ -7,11 +12,11 @@ import {
   type StatsBook,
 } from "../game/speciesStats";
 import FishCard from "./FishCard";
+import { getCardProps, preloadCards } from "./cardArt";
 import TiltCard from "./TiltCard";
-import FishSprite from "./FishSprite";
-import { FISH_CARD_ART } from "./cardArt";
 import { JournalSpread } from "./Journal";
 import { usePageTurn } from "./PageTurn";
+import { SpecimenCard, SpecimenTile } from "./SpecimenCard";
 import "./Collection.css";
 
 type CollectionProps = {
@@ -20,17 +25,23 @@ type CollectionProps = {
   // Species the player has ever caught a shiny of.
   shinyDiscoveries: string[];
   stats: StatsBook;
+  // Species with a fresh catch whose details haven't been opened yet.
+  newCatches: string[];
+  // Called when a fish's details are opened, to clear its "new" ribbon.
+  onSeen: (fishId: string) => void;
   // Sells one particular fish (for "Sell duplicate").
   onSellOne: (caughtId: string) => void;
 };
 
-// The journal's Collection. Left page: one area's tiles, 2 across and 3
-// down, turned like a book. Right page: the filters, then the details of the
-// selected fish.
+// The journal's Collection. Left page: one area's specimen cards, 4 across
+// and 3 down, with the filters above and the page turns below. Right page:
+// the selected fish's details.
 
-// How many tiles fit on a page. An area with more fish runs over several
+// The grid is 4 across.
+const COLUMNS = 4;
+// How many cards fit on a page. An area with more fish runs over several
 // pages.
-const TILES_PER_PAGE = 6;
+const TILES_PER_PAGE = COLUMNS * 3;
 
 type Filter = "all" | "caught" | "missing" | "shiny";
 
@@ -68,48 +79,59 @@ function Collection({
   discoveries,
   shinyDiscoveries,
   stats,
+  newCatches,
+  onSeen,
   onSellOne,
 }: CollectionProps) {
   const [filter, setFilter] = useState<Filter>("all");
   // Which page is open, counting from 0.
   const [pageIndex, setPageIndex] = useState(0);
-  // The selected fish. If it isn't on the open page, the page's first fish
-  // is shown instead.
+  // The selected fish. If it isn't on the open page, the page picks one
+  // itself (its first caught fish).
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Whether the details show the shiny version of the card. null means the
   // player hasn't picked: show the shiny if they've caught one.
   const [pickedShiny, setPickedShiny] = useState<boolean | null>(null);
   // Whether the full-size card is open.
   const [cardOpen, setCardOpen] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
   const turnPage = usePageTurn();
 
   const isCaught = (fish: Fish) => discoveries.includes(fish.id);
   const hasShiny = (fish: Fish) => shinyDiscoveries.includes(fish.id);
-  const matchesFilter = (fish: Fish) =>
-    filter === "all" ||
-    (filter === "caught" && isCaught(fish)) ||
-    (filter === "missing" && !isCaught(fish)) ||
-    (filter === "shiny" && hasShiny(fish));
+  const isNew = (fish: Fish) => newCatches.includes(fish.id);
 
-  // The pages: each area in order (then Unsorted), with the filter applied,
-  // split into pages of TILES_PER_PAGE.
-  const pages: Page[] = [];
-  for (const area of [...AREAS, UNSORTED]) {
-    const fish = FISH.filter((f) => areaOf(f) === area && matchesFilter(f));
-    const parts = Math.ceil(fish.length / TILES_PER_PAGE);
-    for (let part = 0; part < parts; part++) {
-      pages.push({
-        area,
-        part: part + 1,
-        parts,
-        fish: fish.slice(part * TILES_PER_PAGE, (part + 1) * TILES_PER_PAGE),
-      });
+  // The pages for a filter: each area in catalogue order (then Unsorted),
+  // with fish that don't match left out, split into pages of TILES_PER_PAGE.
+  function pagesFor(chosen: Filter): Page[] {
+    const matches = (fish: Fish) =>
+      chosen === "all" ||
+      (chosen === "caught" && isCaught(fish)) ||
+      (chosen === "missing" && !isCaught(fish)) ||
+      (chosen === "shiny" && hasShiny(fish));
+
+    const pages: Page[] = [];
+    for (const area of [...AREAS, UNSORTED]) {
+      const fish = FISH.filter((f) => areaOf(f) === area && matches(f));
+      const parts = Math.ceil(fish.length / TILES_PER_PAGE);
+      for (let part = 0; part < parts; part++) {
+        pages.push({
+          area,
+          part: part + 1,
+          parts,
+          fish: fish.slice(part * TILES_PER_PAGE, (part + 1) * TILES_PER_PAGE),
+        });
+      }
     }
+    return pages;
   }
 
+  const pages = pagesFor(filter);
   const page = pages[Math.min(pageIndex, pages.length - 1)] as Page | undefined;
   const selected =
-    page?.fish.find((fish) => fish.id === selectedId) ?? page?.fish[0];
+    page?.fish.find((fish) => fish.id === selectedId) ??
+    page?.fish.find(isCaught) ??
+    page?.fish[0];
 
   // Progress for the open page's whole area, ignoring the filter.
   const areaFish = page ? FISH.filter((fish) => areaOf(fish) === page.area) : [];
@@ -119,6 +141,16 @@ function Collection({
   // have a shiny of (and Shiny can only be picked once one is found).
   const selectedHasShiny = selected !== undefined && hasShiny(selected);
   const viewShiny = selectedHasShiny && (pickedShiny ?? true);
+
+  // Load the open page's cards ahead of "View card": the caught fish only
+  // (the others can't be viewed), with shiny layers for owned shinies.
+  const pageKey = page ? `${page.area} ${page.part} ${filter}` : "";
+  useEffect(() => {
+    if (page) {
+      preloadCards(page.fish.filter(isCaught), hasShiny);
+    }
+    // Re-run when the page or what's been caught changes.
+  }, [pageKey, discoveries, shinyDiscoveries]);
 
   function pageLabel(p: Page) {
     return p.parts > 1 ? `${p.area} ${p.part}` : p.area;
@@ -131,122 +163,153 @@ function Collection({
     setPickedShiny(null);
   }
 
+  // Changing the filter keeps the selected fish (and its page) if it's still
+  // shown. Otherwise it goes back to the first page.
   function chooseFilter(next: Filter) {
+    const nextPages = pagesFor(next);
+    const keep = selected
+      ? nextPages.findIndex((p) => p.fish.includes(selected))
+      : -1;
     setFilter(next);
-    setPageIndex(0);
-    setSelectedId(null);
-    setPickedShiny(null);
-  }
-
-  function select(fish: Fish) {
-    setSelectedId(fish.id);
-    setPickedShiny(null);
-  }
-
-  function renderTile(fish: Fish) {
-    const isSelected = fish === selected;
-    if (!isCaught(fish)) {
-      // The undiscovered tile already has a "?" drawn in its window.
-      return (
-        <button
-          key={fish.id}
-          className={`collection-tile is-undiscovered${
-            isSelected ? " is-selected" : ""
-          }`}
-          aria-label="Undiscovered fish"
-          aria-pressed={isSelected}
-          onClick={() => select(fish)}
-        >
-          <span className="collection-tile-frame" />
-        </button>
-      );
+    if (keep >= 0) {
+      setPageIndex(keep);
+      setSelectedId(selected!.id);
+    } else {
+      setPageIndex(0);
+      setSelectedId(null);
+      setPickedShiny(null);
     }
-
-    // Once a shiny of this species has ever been caught, the tile switches
-    // to the shiny frame for good (even if the shiny has been sold).
-    const shinyFound = hasShiny(fish);
-    const art = FISH_CARD_ART[fish.id];
-    return (
-      // In layers: the fish in the window, the rarity's frame over it, then
-      // the holo foil. The name is too small to read at this size, so it's in
-      // the details on the right page.
-      <button
-        key={fish.id}
-        className={`collection-tile tile-${fish.rarity}${
-          shinyFound ? " is-shiny" : ""
-        }${isSelected ? " is-selected" : ""}`}
-        aria-label={`${fish.name}, ${shinyFound ? "shiny " : ""}${fish.rarity}`}
-        aria-pressed={isSelected}
-        title={fish.name}
-        onClick={() => select(fish)}
-      >
-        {art ? (
-          <img className="collection-tile-art" src={art} alt="" />
-        ) : (
-          // No hand-drawn art yet: the placeholder sprite on dark water.
-          <span className="collection-tile-art is-placeholder">
-            <FishSprite fish={fish} size={56} shiny={shinyFound} />
-          </span>
-        )}
-        <span className="collection-tile-frame" />
-        {/* Shinies get rainbow foil. A plain legendary gets gold. */}
-        {(shinyFound || fish.rarity === "legendary") && (
-          <span
-            className={`holo-foil holo-${fish.rarity}${
-              shinyFound ? "" : " holo-gold"
-            }`}
-          />
-        )}
-      </button>
-    );
   }
 
-  const leftPage = page ? (
-    <div>
-      <div className="collection-area-head">
-        <h2>{page.area}</h2>
-        <span className="muted">
-          {areaCaught} / {areaFish.length} caught
-        </span>
+  // The player picked this fish (click, Enter/Space or the arrow keys): show
+  // its details and clear its "new" ribbon.
+  function select(fish: Fish) {
+    if (fish.id !== selected?.id) {
+      setPickedShiny(null);
+    }
+    setSelectedId(fish.id);
+    if (isNew(fish)) {
+      onSeen(fish.id);
+    }
+  }
+
+  // Arrow keys move round the grid, 4 across.
+  function moveSelection(event: ReactKeyboardEvent<HTMLButtonElement>, from: number) {
+    if (!page) {
+      return;
+    }
+    const steps: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -COLUMNS,
+      ArrowDown: COLUMNS,
+    };
+    const step = steps[event.key];
+    if (step === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const to = from + step;
+    if (to < 0 || to >= page.fish.length) {
+      return;
+    }
+    const fish = page.fish[to];
+    select(fish);
+    grid.current
+      ?.querySelector<HTMLButtonElement>(`[data-fish-id="${fish.id}"]`)
+      ?.focus();
+  }
+
+  const leftPage = (
+    <div className="collection-left">
+      {page ? (
+        <>
+          <div className="collection-area-head">
+            <h2>{page.area}</h2>
+            <span className="muted">
+              {areaCaught}/{areaFish.length} caught
+            </span>
+          </div>
+          <div
+            className="collection-progress"
+            role="progressbar"
+            aria-label={`${page.area} caught`}
+            aria-valuemin={0}
+            aria-valuemax={areaFish.length}
+            aria-valuenow={areaCaught}
+          >
+            <span
+              style={{
+                width: `${(areaCaught / Math.max(areaFish.length, 1)) * 100}%`,
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <h2>Collection</h2>
+      )}
+
+      <div className="collection-filters" role="group" aria-label="Show">
+        {FILTERS.map(({ id, label }) => (
+          <button
+            key={id}
+            className={`chip${filter === id ? " active" : ""}`}
+            aria-pressed={filter === id}
+            onClick={() => chooseFilter(id)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      <div
-        className="collection-progress"
-        role="progressbar"
-        aria-label={`${page.area} caught`}
-        aria-valuemin={0}
-        aria-valuemax={areaFish.length}
-        aria-valuenow={areaCaught}
-      >
-        <span
-          style={{ width: `${(areaCaught / Math.max(areaFish.length, 1)) * 100}%` }}
-        />
-      </div>
-      <div className="collection-grid">{page.fish.map(renderTile)}</div>
-      <div className="collection-page-nav">
-        <button
-          className="collection-turn"
-          disabled={pageIndex === 0}
-          onClick={() => goToPage(pageIndex - 1)}
+
+      {page ? (
+        <div
+          ref={grid}
+          className="collection-grid screen-scope"
+          role="group"
+          aria-label={`${pageLabel(page)} fish`}
         >
-          {pageIndex > 0 && `← ${pageLabel(pages[pageIndex - 1])}`}
-        </button>
-        <span className="muted">
-          Page {pageIndex + 1} of {pages.length}
-        </span>
-        <button
-          className="collection-turn"
-          disabled={pageIndex >= pages.length - 1}
-          onClick={() => goToPage(pageIndex + 1)}
-        >
-          {pageIndex < pages.length - 1 &&
-            `${pageLabel(pages[pageIndex + 1])} →`}
-        </button>
-      </div>
-    </div>
-  ) : (
-    <div>
-      <h2>Collection</h2>
-      <p className="muted">No fish match this filter.</p>
+          {page.fish.map((fish, index) => (
+            <SpecimenTile
+              key={fish.id}
+              fish={fish}
+              caught={isCaught(fish)}
+              shinyCaught={hasShiny(fish)}
+              isNew={isCaught(fish) && isNew(fish)}
+              selected={fish === selected}
+              // Tab reaches the selected tile; the arrows move from there.
+              tabIndex={fish === selected ? 0 : -1}
+              onSelect={() => select(fish)}
+              onKeyDown={(event) => moveSelection(event, index)}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="muted">No fish match this filter.</p>
+      )}
+
+      {page && (
+        <div className="collection-page-nav">
+          <button
+            className="collection-turn"
+            disabled={pageIndex === 0}
+            onClick={() => goToPage(pageIndex - 1)}
+          >
+            {pageIndex > 0 && `← ${pageLabel(pages[pageIndex - 1])}`}
+          </button>
+          <span className="muted">
+            Page {pageIndex + 1} of {pages.length}
+          </span>
+          <button
+            className="collection-turn"
+            disabled={pageIndex >= pages.length - 1}
+            onClick={() => goToPage(pageIndex + 1)}
+          >
+            {pageIndex < pages.length - 1 &&
+              `${pageLabel(pages[pageIndex + 1])} →`}
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -255,33 +318,19 @@ function Collection({
       <JournalSpread
         left={leftPage}
         right={
-          <div className="collection-details">
-            <div className="collection-filters" role="group" aria-label="Show">
-              {FILTERS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  className={`chip${filter === id ? " active" : ""}`}
-                  aria-pressed={filter === id}
-                  onClick={() => chooseFilter(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {selected && (
-              <FishDetails
-                fish={selected}
-                caught={isCaught(selected)}
-                shinyFound={hasShiny(selected)}
-                viewShiny={viewShiny}
-                onViewShiny={setPickedShiny}
-                held={inventory.filter((c) => c.fishId === selected.id)}
-                stats={stats}
-                onViewCard={() => setCardOpen(true)}
-                onSellOne={onSellOne}
-              />
-            )}
-          </div>
+          selected && (
+            <FishDetails
+              fish={selected}
+              caught={isCaught(selected)}
+              shinyFound={hasShiny(selected)}
+              viewShiny={viewShiny}
+              onViewShiny={setPickedShiny}
+              held={inventory.filter((c) => c.fishId === selected.id)}
+              stats={stats}
+              onViewCard={() => setCardOpen(true)}
+              onSellOne={onSellOne}
+            />
+          )
         }
       />
 
@@ -289,6 +338,8 @@ function Collection({
         <CardViewer
           fish={selected}
           shiny={viewShiny}
+          shinyFound={hasShiny(selected)}
+          onViewShiny={setPickedShiny}
           onClose={() => setCardOpen(false)}
         />
       )}
@@ -309,7 +360,8 @@ type FishDetailsProps = {
   onSellOne: (caughtId: string) => void;
 };
 
-// The right page: one fish's card, info and lifetime stats.
+// The right page: one fish's specimen card at 2x, its info and lifetime
+// stats.
 function FishDetails({
   fish,
   caught,
@@ -325,13 +377,21 @@ function FishDetails({
     return (
       <div className="collection-fish">
         <div className="collection-fish-top">
-          <span className="collection-thumb is-back" aria-hidden="true" />
+          <span className="collection-big-card screen-scope">
+            <SpecimenCard fish={fish} caught={false} scale={2} />
+          </span>
           <div className="collection-fish-info">
             <h3>???</h3>
             <p className="muted">Not caught yet.</p>
+            {fish.biteHint && (
+              <p className="collection-description">{fish.biteHint}</p>
+            )}
           </div>
         </div>
-        <p className="collection-where">Found in: {areaOf(fish)}</p>
+        <p className="collection-where">
+          <PinIcon />
+          {areaOf(fish)}
+        </p>
       </div>
     );
   }
@@ -342,19 +402,13 @@ function FishDetails({
   return (
     <div className="collection-fish">
       <div className="collection-fish-top">
-        {/* The card at half size. "View card" opens it full size. */}
-        <span className="collection-thumb">
-          <span className="collection-thumb-card">
-            <FishCard fish={fish} shiny={viewShiny} />
-            {viewShiny && <span className="card-sheen" aria-hidden="true" />}
-          </span>
+        {/* The specimen card at 2x. "View card" opens the full card. */}
+        <span className="collection-big-card screen-scope">
+          <SpecimenCard fish={fish} caught shiny={viewShiny} scale={2} />
         </span>
         <div className="collection-fish-info">
           <h3>{fish.name}</h3>
           <span className={`rarity rarity-${fish.rarity}`}>{fish.rarity}</span>
-          {fish.description && (
-            <p className="collection-description">{fish.description}</p>
-          )}
           <div className="collection-variant" role="group" aria-label="Card">
             <button
               className={`chip${!viewShiny ? " active" : ""}`}
@@ -378,6 +432,15 @@ function FishDetails({
           </div>
         </div>
       </div>
+
+      {fish.description && (
+        <p className="collection-description">{fish.description}</p>
+      )}
+      {fish.biteHint && (
+        <p className="collection-description collection-hint">
+          {fish.biteHint}
+        </p>
+      )}
 
       <dl className="collection-stats">
         <div>
@@ -441,12 +504,23 @@ function PinIcon() {
 type CardViewerProps = {
   fish: Fish;
   shiny: boolean;
+  // Whether the player has caught this fish's shiny (unlocks the toggle).
+  shinyFound: boolean;
+  onViewShiny: (shiny: boolean) => void;
   onClose: () => void;
 };
 
-// The card at full size over the book. Closes with the Close button, Escape
-// or a click outside.
-function CardViewer({ fish, shiny, onClose }: CardViewerProps) {
+// The collectible card over the book, at x4 (400x560 screen px, the biggest
+// whole scale that fits the 600px window). The controls sit beside it.
+// Closes with the Close button, Escape or a click outside. (It only opens
+// between sessions, so the shimmer never runs during one.)
+function CardViewer({
+  fish,
+  shiny,
+  shinyFound,
+  onViewShiny,
+  onClose,
+}: CardViewerProps) {
   const closeButton = useRef<HTMLButtonElement>(null);
   // Read through a ref so a new onClose each render doesn't re-run the effect
   // (which would steal focus back to the Close button).
@@ -480,13 +554,35 @@ function CardViewer({ fish, shiny, onClose }: CardViewerProps) {
       >
         <div className="collection-viewer-card">
           <TiltCard sheen={shiny}>
-            <FishCard fish={fish} shiny={shiny} />
+            <div className="screen-scope">
+              <FishCard {...getCardProps(fish, { shiny })} scale={4} />
+            </div>
           </TiltCard>
         </div>
-        <p className="muted collection-viewer-hint">Drag the card to tilt it</p>
-        <button ref={closeButton} onClick={onClose}>
-          Close
-        </button>
+        <div className="collection-viewer-side">
+          {shinyFound && (
+            <div className="collection-variant" role="group" aria-label="Card">
+              <button
+                className={`chip${!shiny ? " active" : ""}`}
+                aria-pressed={!shiny}
+                onClick={() => onViewShiny(false)}
+              >
+                Normal
+              </button>
+              <button
+                className={`chip${shiny ? " active" : ""}`}
+                aria-pressed={shiny}
+                onClick={() => onViewShiny(true)}
+              >
+                Shiny
+              </button>
+            </div>
+          )}
+          <p className="muted collection-viewer-hint">Drag the card to tilt it</p>
+          <button ref={closeButton} onClick={onClose}>
+            Close
+          </button>
+        </div>
       </div>
     </div>
   );

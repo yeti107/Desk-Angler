@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import Collection from "./components/Collection";
+import { preloadSpecimenArt } from "./components/specimenArt";
 import DistractionSettings from "./components/DistractionSettings";
 import Fisherman from "./components/Fisherman";
 import {
@@ -40,8 +41,10 @@ import {
 } from "./game/inventory";
 import {
   loadDiscoveries,
+  loadNewCatches,
   loadShinyDiscoveries,
   saveDiscoveries,
+  saveNewCatches,
   saveShinyDiscoveries,
 } from "./game/discoveries";
 import {
@@ -118,6 +121,9 @@ function App() {
   const [shinyDiscoveries, setShinyDiscoveries] = useState<string[]>(() =>
     loadShinyDiscoveries(inventory),
   );
+  // Species with a fresh catch the player hasn't looked at in the Collection
+  // yet (the "new" ribbon).
+  const [newCatches, setNewCatches] = useState<string[]>(loadNewCatches);
   const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>(loadOwnedCosmetics);
   // What the fisherman wears. Customising is parked for now (a separate
   // scene later), so this is only read.
@@ -177,6 +183,14 @@ function App() {
         ? previous
         : [...previous, caught.fishId],
     );
+    // The "new" ribbon is only for a species' first-ever catch.
+    if (!discoveries.includes(caught.fishId)) {
+      setNewCatches((previous) =>
+        previous.includes(caught.fishId)
+          ? previous
+          : [...previous, caught.fishId],
+      );
+    }
     if (caught.isShiny) {
       setShinyDiscoveries((previous) =>
         previous.includes(caught.fishId)
@@ -185,7 +199,9 @@ function App() {
       );
     }
     setNextCatchAt(focusedSeconds + rollCatchGap());
-  }, [session, sessionId, focusedSeconds, nextCatchAt]);
+    // discoveries is read for the ribbon. When the catch adds to it, this
+    // runs again, but nextCatchAt has moved on by then, so nothing repeats.
+  }, [session, sessionId, focusedSeconds, nextCatchAt, discoveries]);
 
   useEffect(() => {
     saveInventory(inventory);
@@ -198,6 +214,16 @@ function App() {
   useEffect(() => {
     saveShinyDiscoveries(shinyDiscoveries);
   }, [shinyDiscoveries]);
+
+  useEffect(() => {
+    saveNewCatches(newCatches);
+  }, [newCatches]);
+
+  // The Collection's specimen cards load with the app, so its tiles don't
+  // flicker in the first time it's opened.
+  useEffect(() => {
+    preloadSpecimenArt();
+  }, []);
 
   useEffect(() => {
     saveGold(gold);
@@ -260,6 +286,16 @@ function App() {
       ),
     );
     setSession("ended");
+  }
+
+  // The player opened this species' details in the Collection: its "new"
+  // ribbon goes.
+  function markCatchSeen(fishId: string) {
+    setNewCatches((previous) =>
+      previous.includes(fishId)
+        ? previous.filter((id) => id !== fishId)
+        : previous,
+    );
   }
 
   // Sells one particular fish (the Collection's "Sell duplicate").
@@ -434,6 +470,8 @@ function App() {
             discoveries={discoveries}
             shinyDiscoveries={shinyDiscoveries}
             stats={speciesStats}
+            newCatches={newCatches}
+            onSeen={markCatchSeen}
             onSellOne={sellOneFish}
           />
         );

@@ -61,7 +61,10 @@ function Market({ inventory, onSell }: MarketProps) {
   const total = toSell.reduce((sum, { price }) => sum + price, 0);
   const sellingRare = toSell.some(
     ({ fish, caught }) =>
-      fish.rarity === "rare" || fish.rarity === "legendary" || caught.isShiny,
+      fish.rarity === "rare" ||
+      fish.rarity === "epic" ||
+      fish.rarity === "legendary" ||
+      caught.isShiny,
   );
 
   function confirmSale() {
@@ -167,7 +170,7 @@ function Market({ inventory, onSell }: MarketProps) {
 
                 {sellingRare && (
                   <div className="alert" role="alert">
-                    You're selling rare, legendary or shiny fish. They're hard to
+                    You're selling rare, epic, legendary or shiny fish. They're hard to
                     catch again.
                   </div>
                 )}

@@ -96,9 +96,34 @@ const RANDOM_SHAPES: ShapeName[] = ["classic", "long", "round"];
 // Fish that need a particular shape to look right.
 const SHAPE_FOR: Record<string, ShapeName> = {
   "great-white": "shark",
+  "basking-shark": "shark",
+  "whale-shark": "shark",
   stingray: "ray",
   seahorse: "seahorse",
+  "leafy-seadragon": "seahorse",
   anglerfish: "angler",
+  monkfish: "angler",
+  viperfish: "angler",
+  // Eels and other long, thin fish.
+  eel: "long",
+  "sand-eel": "long",
+  "conger-eel": "long",
+  "moray-eel": "long",
+  "electric-eel": "long",
+  "will-o-wisp-eel": "long",
+  "longnose-gar": "long",
+  "spotted-gar": "long",
+  "alligator-gar": "long",
+  needlefish: "long",
+  oarfish: "long",
+  "lake-serpent": "long",
+  // Round, deep-bodied fish.
+  pufferfish: "round",
+  "ocean-sunfish": "round",
+  butterflyfish: "round",
+  angelfish: "round",
+  "john-dory": "round",
+  pumpkinseed: "round",
 };
 
 // Every sprite is drawn on a canvas this size, so all fish line up.
@@ -158,8 +183,6 @@ type FishSpriteProps = {
   fish: Fish;
   // Width in pixels on screen.
   size?: number;
-  // Draw a plain dark shape, for species not discovered yet.
-  silhouette?: boolean;
   // Shiny variant: a glossy highlight along the top of the body and a few
   // twinkling sparkles around the fish.
   shiny?: boolean;
@@ -179,14 +202,12 @@ const SHINY_GLOSS = "rgba(255, 255, 255, 0.7)";
 function FishSprite({
   fish,
   size = 48,
-  silhouette = false,
   shiny = false,
 }: FishSpriteProps) {
   const { shape, pattern, colours } = getLook(fish);
   // Centre the shape on the canvas.
   const offsetX = Math.floor((CANVAS_WIDTH - shape[0].length) / 2);
   const offsetY = Math.floor((CANVAS_HEIGHT - shape.length) / 2);
-  const isGloss = shiny && !silhouette;
   // For the gloss: which columns already have their top body pixel lit.
   const glossedColumns = new Set<number>();
   // Canvas pixels the fish covers, so sparkles only go on empty ones.
@@ -209,12 +230,9 @@ function FishSprite({
       }
       // Light the topmost body pixel in each column, like light catching a
       // glossy back.
-      if (isGloss && cell === "b" && !glossedColumns.has(x)) {
+      if (shiny && cell === "b" && !glossedColumns.has(x)) {
         glossedColumns.add(x);
         fill = SHINY_GLOSS;
-      }
-      if (silhouette) {
-        fill = "currentColor";
       }
       filled.add(`${x + offsetX}-${y + offsetY}`);
 
@@ -231,7 +249,7 @@ function FishSprite({
     }
   }
 
-  if (isGloss) {
+  if (shiny) {
     for (const sparkle of SPARKLES) {
       if (filled.has(`${sparkle.x}-${sparkle.y}`)) {
         continue;
@@ -250,12 +268,7 @@ function FishSprite({
     }
   }
 
-  let className = "fish-sprite";
-  if (silhouette) {
-    className += " silhouette";
-  } else if (shiny) {
-    className += " shiny";
-  }
+  const className = shiny ? "fish-sprite shiny" : "fish-sprite";
 
   return (
     <svg

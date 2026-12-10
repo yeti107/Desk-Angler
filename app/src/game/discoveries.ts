@@ -27,3 +27,15 @@ export function loadShinyDiscoveries(inventory: CaughtFish[]) {
 export function saveShinyDiscoveries(shinyDiscoveries: string[]) {
   saveJson(SHINY_DISCOVERY_KEY, shinyDiscoveries);
 }
+
+// Species with a fresh catch whose Collection details haven't been opened
+// yet. They get the "new" ribbon on their specimen card.
+const NEW_CATCHES_KEY = "newCatches";
+
+export function loadNewCatches() {
+  return loadJson<string[]>(NEW_CATCHES_KEY, []);
+}
+
+export function saveNewCatches(newCatches: string[]) {
+  saveJson(NEW_CATCHES_KEY, newCatches);
+}
