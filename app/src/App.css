@@ -36,8 +36,6 @@
   --legendary-text: #8a5a00;
   /* Legendary gold (glows and borders). Bright enough for light and dark mode. */
   --gold: #ffc531;
-  --gold-light: #fff0a8;
-  --gold-deep: #d98f00;
 
   /* Shiny fish: a shimmering pastel border and sparkles. Placeholder colours,
      to revisit. */
@@ -45,7 +43,6 @@
   --shiny-2: #8fd8ff;
   --shiny-3: #ffd970;
   --shiny-pill-text: #4a1f52;
-  --shiny-row-bg: #fdf1fb;
   --sparkle: #ffffff;
 
   --warning-bg: #fff6dc;
@@ -90,7 +87,6 @@
     --shiny-2: #8fdcff;
     --shiny-3: #ffe27a;
     --shiny-pill-text: #3a1842;
-    --shiny-row-bg: #5a5490;
     --sparkle: #fffbe0;
 
     --warning-bg: #6e5a2a;
@@ -298,25 +294,6 @@ html:not(.widget-window) body {
   gap: 0.5rem;
 }
 
-/* End-of-session summary */
-.catch-list {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1rem;
-}
-
-.catch-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.4rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.catch-list li:last-child {
-  border-bottom: none;
-}
-
 /* Placeholder fish art */
 .fish-sprite {
   display: block;
@@ -393,13 +370,6 @@ html:not(.widget-window) body {
   }
 }
 
-/* Keeps a rarity pill and a shiny pill side by side. */
-.pill-row {
-  display: inline-flex;
-  gap: 0.35rem;
-  align-items: center;
-}
-
 /* Sparkle pixels on a shiny fish sprite. */
 .fish-sparkle {
   fill: var(--sparkle);
@@ -416,86 +386,11 @@ html:not(.widget-window) body {
   }
 }
 
-/* A shiny in the end-of-session list: a tint, a small pop when it appears,
-   and a light sheen that sweeps across now and then. Still small: the big
-   reveal comes with the reel-in animation. */
-.catch-list li.shiny-row {
-  position: relative;
-  overflow: hidden;
-  background: var(--shiny-row-bg);
-  border-radius: 6px;
-  padding-left: 0.4rem;
-  padding-right: 0.4rem;
-  animation: shiny-pop 0.6s ease-out;
-}
-
-.catch-list li.shiny-row::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.55) 50%,
-    transparent 70%
-  );
-  transform: translateX(-100%);
-  animation: shiny-sheen 3.5s ease-in-out 0.6s infinite;
-  pointer-events: none;
-}
-
-.catch-list li.shiny-row .rarity-shiny {
-  animation:
-    shiny-pill-shimmer 6s linear infinite,
-    shiny-pill-glow 2s ease-in-out infinite;
-}
-
-@keyframes shiny-pop {
-  0% {
-    transform: scale(0.96);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.03);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-/* Sweeps across in the first third of the cycle, then rests. */
-@keyframes shiny-sheen {
-  0% {
-    transform: translateX(-100%);
-  }
-  35%,
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes shiny-pill-glow {
-  0%,
-  100% {
-    box-shadow: none;
-  }
-  50% {
-    box-shadow: 0 0 8px var(--shiny-1);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .shiny-border,
   .fish-sparkle,
-  .catch-list li.shiny-row,
-  .catch-list li.shiny-row::after,
-  .catch-list li.shiny-row .rarity-shiny,
   .rarity-shiny {
     animation: none;
-  }
-  .catch-list li.shiny-row::after {
-    display: none;
   }
   .fish-sparkle {
     opacity: 1;

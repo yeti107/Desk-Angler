@@ -19,7 +19,7 @@ import {
   type TurnDirection,
 } from "./components/PageTurn";
 import Market from "./components/Market";
-import SessionReveal from "./components/SessionReveal";
+import RevealTable from "./components/reveal/RevealTable";
 import Shop from "./components/Shop";
 import TitleToJournal, { type MenuPhase } from "./components/TitleToJournal";
 import {
@@ -133,6 +133,10 @@ function App() {
   const [presence, setPresence] = useState(INITIAL_PRESENCE);
   const [cameraError, setCameraError] = useState("");
   const [manuallyPaused, setManuallyPaused] = useState(false);
+  // This session's catches that were a species' first-ever catch (the NEW
+  // seal on the reveal), and whether the player has clicked past the reveal.
+  const [sessionNewIds, setSessionNewIds] = useState<string[]>([]);
+  const [revealDone, setRevealDone] = useState(false);
 
   const sessionCatches = inventory.filter(
     (caught) => caught.sessionId === sessionId,
@@ -185,6 +189,7 @@ function App() {
     );
     // The "new" ribbon is only for a species' first-ever catch.
     if (!discoveries.includes(caught.fishId)) {
+      setSessionNewIds((previous) => [...previous, caught.id]);
       setNewCatches((previous) =>
         previous.includes(caught.fishId)
           ? previous
@@ -270,6 +275,8 @@ function App() {
     setPresence(INITIAL_PRESENCE);
     setManuallyPaused(false);
     setSessionId(crypto.randomUUID());
+    setSessionNewIds([]);
+    setRevealDone(false);
     setFocusedSeconds(0);
     setNextCatchAt(rollCatchGap());
     setSession("running");
@@ -437,11 +444,6 @@ function App() {
               </div>
             </div>
           }
-          right={
-            sessionCatches.length > 0 && (
-              <SessionReveal catches={sessionCatches} />
-            )
-          }
         />
       );
     }
@@ -549,6 +551,18 @@ function App() {
           )}
         </TitleToJournal>
       </div>
+
+      {/* The reveal table covers the whole window, outside the journal's
+          zoom. Once the player clicks past its summary, the journal's
+          "Session over" page shows underneath. */}
+      {session === "ended" && sessionCatches.length > 0 && !revealDone && (
+        <RevealTable
+          catches={sessionCatches}
+          newIds={sessionNewIds}
+          seed={sessionId}
+          onDone={() => setRevealDone(true)}
+        />
+      )}
     </div>
   );
 }

@@ -79,7 +79,7 @@ function cardArtFor(fishId: string) {
   };
 }
 
-type CardProps = {
+export type CardProps = {
   kind: CardKind;
   rarity: Rarity;
   shiny: boolean;
