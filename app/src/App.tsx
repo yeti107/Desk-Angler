@@ -20,6 +20,7 @@ import {
 } from "./components/PageTurn";
 import Market from "./components/Market";
 import RevealTable from "./components/reveal/RevealTable";
+import FishShop from "./components/shop/FishShop";
 import Shop from "./components/Shop";
 import TitleToJournal, { type MenuPhase } from "./components/TitleToJournal";
 import {
@@ -137,6 +138,9 @@ function App() {
   // seal on the reveal), and whether the player has clicked past the reveal.
   const [sessionNewIds, setSessionNewIds] = useState<string[]>([]);
   const [revealDone, setRevealDone] = useState(false);
+  // The fish shop scene (door, shopkeeper, sell menu) is showing over the
+  // journal.
+  const [shopOpen, setShopOpen] = useState(false);
 
   const sessionCatches = inventory.filter(
     (caught) => caught.sessionId === sessionId,
@@ -364,6 +368,12 @@ function App() {
   // Switching screens with the tabs turns the pages: forward to a tab
   // further right, back to one further left.
   function selectTab(next: Page) {
+    // The Sell tab walks into the fish shop instead of turning the page.
+    // (The old Market page is no longer reachable.)
+    if (next === "market") {
+      setShopOpen(true);
+      return;
+    }
     if (next === page) {
       return;
     }
@@ -561,6 +571,17 @@ function App() {
           newIds={sessionNewIds}
           seed={sessionId}
           onDone={() => setRevealDone(true)}
+        />
+      )}
+
+      {/* The fish shop also covers the whole window. Leaving fades back to
+          the journal page the player was on. */}
+      {shopOpen && (
+        <FishShop
+          inventory={inventory}
+          gold={gold}
+          onSell={sellFish}
+          onClose={() => setShopOpen(false)}
         />
       )}
     </div>

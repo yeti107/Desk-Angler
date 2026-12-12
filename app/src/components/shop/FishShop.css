@@ -1,0 +1,633 @@
+/* The fish shop (FishShop.tsx, SellMenu.tsx). Covers the whole 800x600
+   window, above the journal, at 1 CSS px = 1 screen px (outside the
+   journal's zoom).
+
+   Shop scene layers are 4x (200x150 native). Sell menu art is 2x, and its
+   positions are sell_ui_layout.json's UI-native px x2. */
+
+.fs-window {
+  --fs-ink: #3a2618;
+  --fs-cream: #f3e2bf;
+  --fs-brass: #c9984f;
+  --fs-wood: #1e130c;
+  --fs-shadow: rgba(10, 6, 4, 0.8);
+
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 800px;
+  height: 600px;
+  overflow: hidden;
+  user-select: none;
+  outline: none;
+  font-family: var(--font-pixel);
+}
+
+/* Once the shop has faded to black, the black fades off the journal, which
+   can't be clicked until the shop has gone. */
+.fs-window.is-revealing {
+  pointer-events: none;
+}
+
+.fs-window img,
+.fs-sprite {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.fs-scene,
+.fs-keeper,
+.fs-layer,
+.fs-wash {
+  position: absolute;
+  inset: 0;
+  width: 800px;
+  height: 600px;
+}
+
+.fs-scene {
+  background: #000;
+}
+
+.fs-wash {
+  pointer-events: none;
+}
+
+.fs-wash-black {
+  background: #000;
+}
+
+.fs-wash-warm {
+  background: #f0b060;
+}
+
+/* ---------- Dialogue ---------- */
+
+/* Over the dark counter front: native x 4–196, y 104–147. */
+.fs-dialogue {
+  position: absolute;
+  left: 16px;
+  top: 416px;
+  width: 768px;
+  height: 172px;
+  box-sizing: border-box;
+  padding: 20px 28px;
+  background: rgba(30, 19, 12, 0.9);
+  border: 4px solid var(--fs-brass);
+  box-shadow:
+    0 0 0 4px #120a06,
+    inset 0 0 0 4px #3a2416;
+  color: var(--fs-cream);
+  cursor: pointer;
+}
+
+.fs-dialogue-text {
+  margin: 0;
+  font-size: 28px;
+  line-height: 40px;
+  text-shadow: 2px 2px 0 var(--fs-shadow);
+}
+
+/* The untyped rest of the line holds its space so words don't jump. */
+.fs-dialogue-rest {
+  visibility: hidden;
+}
+
+.fs-dialogue-next {
+  position: absolute;
+  right: 24px;
+  bottom: 16px;
+  font-size: 20px;
+  color: var(--fs-brass);
+  animation: fs-next 0.8s steps(2) infinite;
+}
+
+@keyframes fs-next {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+.fs-choices {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  display: flex;
+  gap: 16px;
+}
+
+/* While the ledger is open he talks in a bubble on the upper-left wall,
+   its tail pointing at his mouth (native 124, 57). */
+.fs-bubble {
+  position: absolute;
+  left: 136px;
+  top: 104px;
+  width: 300px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: #efdcb0;
+  border: 4px solid var(--fs-ink);
+  box-shadow: 4px 4px 0 var(--fs-shadow);
+  color: var(--fs-ink);
+  font-size: 20px;
+  line-height: 26px;
+  pointer-events: none;
+}
+
+.fs-bubble::after {
+  content: "";
+  position: absolute;
+  right: -20px;
+  bottom: 12px;
+  border: 8px solid transparent;
+  border-left: 12px solid var(--fs-ink);
+}
+
+/* ---------- Pixel buttons (PixelButton.tsx) ---------- */
+
+/* Selectors start .fs-window so they beat App.css's `.app button`. No
+   `position` here: buttons in the panel and the notice are placed
+   absolutely by their parent's rules. */
+.fs-window .fs-btn {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--btn-normal) 0 0 / 100% 100% no-repeat;
+  box-shadow: none;
+  image-rendering: pixelated;
+  color: var(--fs-cream);
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 var(--fs-shadow);
+  cursor: pointer;
+}
+
+.fs-window .fs-btn:hover:not(:disabled),
+.fs-window .fs-btn:focus-visible {
+  background-image: var(--btn-hover);
+  outline: none;
+}
+
+.fs-window .fs-btn:active:not(:disabled) {
+  background-image: var(--btn-pressed);
+  /* The art shows the press; App.css would also push the button down. */
+  transform: none;
+  box-shadow: none;
+}
+
+.fs-window .fs-btn:disabled {
+  background-image: var(--btn-disabled);
+  color: rgba(243, 226, 191, 0.45);
+  opacity: 1;
+  cursor: default;
+}
+
+.fs-window .fs-btn-label {
+  display: block;
+}
+
+.fs-window .fs-btn:active:not(:disabled) .fs-btn-label {
+  transform: translateY(2px);
+}
+
+/* ---------- Sell menu ---------- */
+
+.fs-sell {
+  position: absolute;
+  inset: 0;
+}
+
+.fs-sell > div,
+.fs-panel > *,
+.fs-detail > * {
+  position: absolute;
+}
+
+.fs-panel {
+  width: 752px;
+  height: 340px;
+  animation: fs-panel-in 220ms ease-out both;
+}
+
+.fs-purse {
+  width: 112px;
+  height: 32px;
+  animation: fs-fade-in 220ms ease-out both;
+}
+
+.fs-sell.is-closing .fs-panel {
+  animation: fs-panel-out 220ms ease-in both;
+}
+
+.fs-sell.is-closing .fs-purse {
+  animation: fs-fade-out 220ms ease-in both;
+}
+
+@keyframes fs-panel-in {
+  from {
+    transform: translateY(356px);
+  }
+}
+
+@keyframes fs-panel-out {
+  to {
+    transform: translateY(356px);
+  }
+}
+
+@keyframes fs-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fs-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.fs-panel > img:first-child,
+.fs-purse > img:first-child,
+.fs-scroll > img,
+.fs-qty > img,
+.fs-detail-frame > img,
+.fs-modal > img:first-child {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.fs-purse-icon {
+  position: absolute;
+  left: 2px;
+  top: 0;
+}
+
+/* purse_plate text_rect (18, 4, 34, 8). */
+.fs-purse-text {
+  position: absolute;
+  left: 36px;
+  top: 8px;
+  width: 68px;
+  height: 16px;
+  line-height: 16px;
+  font-size: 16px;
+  color: var(--fs-cream);
+  text-shadow: 2px 2px 0 var(--fs-shadow);
+}
+
+/* title_text_rect (142, 4, 92, 8). */
+.fs-panel-title {
+  left: 284px;
+  top: 8px;
+  width: 184px;
+  height: 16px;
+  margin: 0;
+  line-height: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--fs-cream);
+  text-shadow: 2px 2px 0 var(--fs-shadow);
+}
+
+.fs-close {
+  left: 714px;
+  top: 4px;
+}
+
+/* grid_rect (10, 16, 220, 144): 5 x 3 slots showing. Scrolls a row at a
+   time; the scrollbar is drawn from the art. */
+.fs-grid {
+  left: 20px;
+  top: 32px;
+  width: 440px;
+  height: 288px;
+  display: grid;
+  grid-template-columns: repeat(5, 88px);
+  grid-auto-rows: 96px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  outline: none;
+}
+
+.fs-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.fs-slot {
+  position: relative;
+  width: 88px;
+  height: 96px;
+  scroll-snap-align: start;
+  background: var(--slot-normal) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.fs-slot:hover {
+  background-image: var(--slot-hover);
+}
+
+.fs-slot.is-selected {
+  background-image: var(--slot-selected);
+}
+
+.fs-slot.is-empty {
+  background-image: var(--slot-empty);
+  cursor: default;
+}
+
+.fs-slot > * {
+  position: absolute;
+}
+
+/* Fish art (80x88) at +2, +2 UI px. */
+.fs-fish-art {
+  left: 4px;
+  top: 4px;
+  width: 80px;
+  height: 88px;
+}
+
+.fs-fish-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fs-slot-gem {
+  left: 70px;
+  top: 4px;
+}
+
+.fs-slot-shiny {
+  left: 4px;
+  top: 4px;
+}
+
+.fs-slot-badge {
+  left: 48px;
+  top: 72px;
+}
+
+/* count_text_rect (26, 38, 14, 6). */
+.fs-slot-count {
+  left: 52px;
+  top: 76px;
+  width: 28px;
+  height: 12px;
+  line-height: 12px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--fs-cream);
+}
+
+/* scroll_rect (232, 16, 8, 148). The thumb stretches its plain middle rows
+   (4–21) to set its length. */
+.fs-scroll {
+  left: 464px;
+  top: 32px;
+  width: 16px;
+  height: 296px;
+}
+
+.fs-thumb {
+  position: absolute;
+  left: 0;
+  width: 16px;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 8px 0;
+  border-image: var(--thumb-normal) 8 0 fill / 8px 0 stretch;
+  image-rendering: pixelated;
+  cursor: grab;
+}
+
+.fs-thumb:hover {
+  border-image-source: var(--thumb-hover);
+}
+
+.fs-thumb.is-dragging {
+  border-image-source: var(--thumb-dragging);
+  cursor: grabbing;
+}
+
+/* ---------- Detail page (panel_sell.detail_layout) ---------- */
+
+.fs-detail {
+  inset: 0;
+  pointer-events: none;
+  color: var(--fs-ink);
+  font-size: 14px;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+.fs-detail-frame {
+  left: 504px;
+  top: 40px;
+  width: 96px;
+  height: 104px;
+}
+
+.fs-detail-frame .fs-fish-art {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+}
+
+.fs-detail-name {
+  left: 608px;
+  top: 44px;
+  width: 124px;
+  font-size: 16px;
+  line-height: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fs-detail-gem {
+  left: 608px;
+  top: 64px;
+}
+
+.fs-detail-rarity {
+  left: 626px;
+  top: 66px;
+  width: 100px;
+  line-height: 12px;
+}
+
+.fs-detail-coin {
+  left: 608px;
+  top: 88px;
+}
+
+.fs-detail-price {
+  left: 630px;
+  top: 90px;
+  width: 100px;
+}
+
+.fs-detail-owned {
+  left: 608px;
+  top: 112px;
+  width: 124px;
+  opacity: 0.7;
+}
+
+.fs-stepper {
+  left: 520px;
+  top: 168px;
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.fs-qty {
+  position: relative;
+  width: 60px;
+  height: 28px;
+  outline: none;
+}
+
+.fs-qty:focus-visible {
+  filter: brightness(1.15);
+}
+
+/* plate_text_rect (3, 3, 24, 8). */
+.fs-qty-text {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 48px;
+  height: 16px;
+  line-height: 16px;
+  font-size: 16px;
+  text-align: center;
+  color: var(--fs-ink);
+}
+
+.fs-detail-stack {
+  left: 524px;
+  top: 216px;
+}
+
+.fs-detail-total {
+  left: 548px;
+  top: 218px;
+  width: 160px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fs-sell-btn {
+  left: 524px;
+  top: 280px;
+}
+
+/* ---------- Coins ---------- */
+
+.fs-sprite {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+}
+
+/* ---------- Rare warning ---------- */
+
+.fs-dim {
+  inset: 0;
+  background: rgba(8, 5, 6, 0.6);
+}
+
+/* Centred at screen (192, 188). Drops in 8 px and settles with a 1 px
+   bounce. */
+.fs-modal {
+  position: absolute;
+  left: 192px;
+  top: 188px;
+  width: 416px;
+  height: 224px;
+  color: var(--fs-ink);
+  animation: fs-modal-in 160ms ease-out both;
+}
+
+@keyframes fs-modal-in {
+  0% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(1px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.fs-modal > * {
+  position: absolute;
+}
+
+.fs-modal-gem {
+  left: 54px;
+  top: 66px;
+}
+
+/* title_text_rect (42, 30, 150, 10). */
+.fs-modal-title {
+  left: 84px;
+  top: 60px;
+  width: 300px;
+  height: 20px;
+  line-height: 20px;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fs-modal-art {
+  left: 40px;
+  top: 96px;
+  width: 80px;
+  height: 88px;
+}
+
+.fs-modal-art .fs-fish-art {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* body_text_rect (72, 42, 124, 40), on the ruled lines. */
+.fs-modal-body {
+  left: 144px;
+  top: 84px;
+  width: 248px;
+  height: 80px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.fs-modal-keep {
+  left: 144px;
+  top: 176px;
+}
+
+.fs-modal-sell {
+  left: 308px;
+  top: 176px;
+}
