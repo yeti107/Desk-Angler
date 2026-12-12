@@ -30,7 +30,7 @@ import "./FishShop.css";
 type FishShopProps = {
   inventory: CaughtFish[];
   gold: number;
-  // Card key (see marketGroupKey) -> how many to sell. Same as the Market.
+  // Sell group (see sellGroupKey) -> how many to sell.
   onSell: (selection: Record<string, number>) => void;
   // The fade back to the journal has finished.
   onClose: () => void;

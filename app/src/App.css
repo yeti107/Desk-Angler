@@ -37,19 +37,12 @@
   /* Legendary gold (glows and borders). Bright enough for light and dark mode. */
   --gold: #ffc531;
 
-  /* Shiny fish: a shimmering pastel border and sparkles. Placeholder colours,
-     to revisit. */
-  --shiny-1: #f4a6dc;
-  --shiny-2: #8fd8ff;
-  --shiny-3: #ffd970;
-  --shiny-pill-text: #4a1f52;
+  /* Sparkles on a shiny fish sprite. */
   --sparkle: #ffffff;
 
   --warning-bg: #fff6dc;
   --warning-border: #e8b434;
   --warning-text: #6b4a00;
-
-  --overlay: rgba(30, 60, 80, 0.35);
 
   --font-pixel: "Pixelify Sans", ui-monospace, monospace;
   --font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
@@ -83,17 +76,11 @@
     --legendary-bg: #7a6328;
     --legendary-text: #ffe2a0;
 
-    --shiny-1: #ff9fe0;
-    --shiny-2: #8fdcff;
-    --shiny-3: #ffe27a;
-    --shiny-pill-text: #3a1842;
     --sparkle: #fffbe0;
 
     --warning-bg: #6e5a2a;
     --warning-border: #e0b54a;
     --warning-text: #fff1cc;
-
-    --overlay: rgba(20, 20, 45, 0.5);
   }
 }
 
@@ -215,7 +202,7 @@ html:not(.widget-window) body {
   margin-bottom: 0.75rem;
 }
 
-/* Rarity labels, used in the Market, Collection and session summary. */
+/* Rarity labels. */
 .rarity {
   font-family: var(--font-body);
   font-size: 0.75rem;
@@ -300,75 +287,7 @@ html:not(.widget-window) body {
   flex-shrink: 0;
 }
 
-/* A small fish picture followed by its name, on one line (wraps if the
-   size doesn't fit). */
-.fish-line {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* A caught fish's length and weight, e.g. "17.4 cm · 450 g". */
-.fish-size {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
 /* ---------- Shiny fish ---------- */
-
-/* A thin shimmering border for a shiny fish's card. Two backgrounds: the card
-   colour inside the padding, and a moving gradient that only shows through
-   the (transparent) border. */
-.shiny-border {
-  border-width: 3px;
-  border-color: transparent;
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(
-        120deg,
-        var(--shiny-1),
-        var(--shiny-2),
-        var(--shiny-3),
-        var(--shiny-1)
-      )
-      border-box;
-  background-size: 100% 100%, 300% 300%;
-  animation: shiny-shimmer 6s linear infinite;
-}
-
-@keyframes shiny-shimmer {
-  from {
-    background-position: 0 0, 0% 50%;
-  }
-  to {
-    background-position: 0 0, 300% 50%;
-  }
-}
-
-/* "Shiny" pill, sitting next to the rarity pill. Filled with the same moving
-   gradient as the shiny border. */
-.rarity-shiny {
-  color: var(--shiny-pill-text);
-  background: linear-gradient(
-    120deg,
-    var(--shiny-1),
-    var(--shiny-2),
-    var(--shiny-3),
-    var(--shiny-1)
-  );
-  background-size: 300% 300%;
-  animation: shiny-pill-shimmer 6s linear infinite;
-}
-
-@keyframes shiny-pill-shimmer {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 300% 50%;
-  }
-}
 
 /* Sparkle pixels on a shiny fish sprite. */
 .fish-sparkle {
@@ -387,9 +306,7 @@ html:not(.widget-window) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shiny-border,
-  .fish-sparkle,
-  .rarity-shiny {
+  .fish-sparkle {
     animation: none;
   }
   .fish-sparkle {

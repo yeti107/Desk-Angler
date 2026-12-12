@@ -101,9 +101,10 @@ export function getPrice(caught: CaughtFish): number {
   return caught.isShiny ? price * SHINY_PRICE_MULTIPLIER : price;
 }
 
-// Which Market card a fish belongs to. Shinies get their own card per species
-// so they're only sold when picked on purpose. Market and sellFish in App both
-// use this, so the two always agree.
-export function marketGroupKey(caught: CaughtFish): string {
+// Which sell group a fish belongs to. Shinies get their own group (their own
+// slot in the shop's sell menu) per species, so they're only sold when picked
+// on purpose. The sell menu and sellFish in App both use this, so the two
+// always agree.
+export function sellGroupKey(caught: CaughtFish): string {
   return caught.isShiny ? `${caught.fishId}:shiny` : caught.fishId;
 }

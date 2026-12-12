@@ -18,7 +18,6 @@ import {
   type PageTurnState,
   type TurnDirection,
 } from "./components/PageTurn";
-import Market from "./components/Market";
 import RevealTable from "./components/reveal/RevealTable";
 import FishShop from "./components/shop/FishShop";
 import Shop from "./components/Shop";
@@ -35,7 +34,7 @@ import { rollCatchGap, rollFish } from "./game/fishing";
 import {
   createCatch,
   getPrice,
-  marketGroupKey,
+  sellGroupKey,
   loadInventory,
   saveInventory,
   type CaughtFish,
@@ -73,15 +72,17 @@ import { useCameraWhileVisible } from "./useCameraWhileVisible";
 
 type SessionState = "idle" | "running" | "ended";
 // Which screen to show while no session is running.
-type Page = "home" | "collection" | "market" | "shop" | "settings";
+type Page = "home" | "collection" | "shop" | "settings";
+// What a tab opens: a page, or (the Sell tab) the fish shop scene.
+type TabTarget = Page | "fish-shop";
 
 // The journal's coloured tabs, from the left: red, green, blue, yellow
 // (purple and teal are empty for now). The labels are short to fit the
 // tabs; the title is the full name. Settings opens from the cog instead.
-const TABS: JournalTab<Page>[] = [
+const TABS: JournalTab<TabTarget>[] = [
   { page: "home", label: "Home", title: "Home" },
   { page: "collection", label: "Fish", title: "Collection" },
-  { page: "market", label: "Sell", title: "Market" },
+  { page: "fish-shop", label: "Sell", title: "Fish shop" },
   { page: "shop", label: "Shop", title: "Shop" },
 ];
 
@@ -322,14 +323,14 @@ function App() {
   }
 
   // Sells fish and adds their price to the player's gold. `selection` maps a
-  // Market card (see marketGroupKey: a species, or a species' shinies) to how
+  // sell group (see sellGroupKey: a species, or a species' shinies) to how
   // many to sell from it. The newest fish of each card are sold first.
   function sellFish(selection: Record<string, number>) {
     const sold: CaughtFish[] = [];
 
     for (const [groupKey, quantity] of Object.entries(selection)) {
       const held = inventory.filter(
-        (caught) => marketGroupKey(caught) === groupKey,
+        (caught) => sellGroupKey(caught) === groupKey,
       );
       // New catches are added to the end of the inventory, so the newest fish
       // are at the end of `held`. Math.max stops the start going below 0 if
@@ -367,10 +368,9 @@ function App() {
 
   // Switching screens with the tabs turns the pages: forward to a tab
   // further right, back to one further left.
-  function selectTab(next: Page) {
+  function selectTab(next: TabTarget) {
     // The Sell tab walks into the fish shop instead of turning the page.
-    // (The old Market page is no longer reachable.)
-    if (next === "market") {
+    if (next === "fish-shop") {
       setShopOpen(true);
       return;
     }
@@ -487,8 +487,6 @@ function App() {
             onSellOne={sellOneFish}
           />
         );
-      case "market":
-        return <Market inventory={inventory} onSell={sellFish} />;
       case "shop":
         return (
           <Shop gold={gold} owned={ownedCosmetics} onBuy={buyCosmetic} />

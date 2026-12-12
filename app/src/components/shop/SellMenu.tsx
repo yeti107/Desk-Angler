@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { FISH, type Fish, type Rarity } from "../../game/fish";
-import { getPrice, marketGroupKey, type CaughtFish } from "../../game/inventory";
+import { getPrice, sellGroupKey, type CaughtFish } from "../../game/inventory";
 import FishSprite from "../FishSprite";
 import { specimenFish } from "../specimenArt";
 import PixelButton from "./PixelButton";
@@ -11,7 +11,7 @@ import { SELL_ART } from "./shopArt";
 // UI-native px: x2 for screen px (and CSS px, since the shop isn't zoomed).
 //
 // One slot per species the player holds, with that species' shinies in a
-// slot of their own (marketGroupKey), so shinies are only sold on purpose.
+// slot of their own (sellGroupKey), so shinies are only sold on purpose.
 
 export type SaleInfo = {
   earned: number;
@@ -78,7 +78,7 @@ function groupInventory(inventory: CaughtFish[]): Group[] {
     if (!fish) {
       continue;
     }
-    const key = marketGroupKey(caught);
+    const key = sellGroupKey(caught);
     const group = byKey.get(key);
     if (group) {
       group.count += 1;

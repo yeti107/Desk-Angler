@@ -1,5 +1,5 @@
 import {describe, it, expect } from "vitest";
-import { describeLength, describeWeight, type CaughtFish, getPrice, marketGroupKey } from "../src/game/inventory";
+import { describeLength, describeWeight, type CaughtFish, getPrice, sellGroupKey } from "../src/game/inventory";
 
 describe("describeLength",  () => {
     it("says unmeasured when there's no length", () => {
@@ -49,11 +49,11 @@ describe("getPrice", () => {
     });
 });
 
-describe("marketGroupKey", () => {
+describe("sellGroupKey", () => {
     it("groups a normal fish by its species id", () => {
-        expect(marketGroupKey(perch)).toBe("perch");
+        expect(sellGroupKey(perch)).toBe("perch");
     });
     it("gives a shiny its own group so it isn't sold with the normal ones", () => {
-        expect(marketGroupKey(shinyPerch)).toBe("perch:shiny");
+        expect(sellGroupKey(shinyPerch)).toBe("perch:shiny");
     });
 });
