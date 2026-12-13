@@ -1,0 +1,26 @@
+{
+  "doorway_native": [
+    42,
+    36,
+    86,
+    134
+  ],
+  "zoom_focus_native": [
+    64.0,
+    70
+  ],
+  "swing_angles": [
+    0,
+    22,
+    40,
+    56,
+    70,
+    82
+  ],
+  "window_native": [
+    116,
+    50,
+    170,
+    94
+  ]
+}

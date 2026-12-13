@@ -1,0 +1,65 @@
+{
+  "summary_plaque": {
+    "size_native": [
+      176,
+      26
+    ],
+    "pip_slots_native": {
+      "common": [
+        12,
+        13
+      ],
+      "uncommon": [
+        36,
+        13
+      ],
+      "rare": [
+        60,
+        13
+      ],
+      "epic": [
+        84,
+        13
+      ],
+      "legendary": [
+        108,
+        13
+      ],
+      "shiny": [
+        132,
+        13
+      ],
+      "new": [
+        156,
+        13
+      ]
+    }
+  },
+  "seal_new": {
+    "size_native": [
+      24,
+      24
+    ],
+    "anchor_on_card_native": [
+      76,
+      -3
+    ]
+  },
+  "glint": {
+    "frame_native": [
+      104,
+      144
+    ],
+    "frames": 12,
+    "offset_from_card_native": [
+      -2,
+      -2
+    ]
+  },
+  "button_reveal_all": {
+    "size_native": [
+      34,
+      22
+    ]
+  }
+}

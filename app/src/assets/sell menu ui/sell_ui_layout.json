@@ -1,0 +1,300 @@
+{
+  "ui_scale": 2,
+  "panel_sell": {
+    "size": [
+      376,
+      170
+    ],
+    "screen_pos_2x": [
+      24,
+      246
+    ],
+    "title_text_rect": [
+      142,
+      4,
+      92,
+      8
+    ],
+    "grid_rect": [
+      10,
+      16,
+      220,
+      144
+    ],
+    "scroll_rect": [
+      232,
+      16,
+      8,
+      148
+    ],
+    "detail_rect": [
+      249,
+      16,
+      119,
+      146
+    ],
+    "nine_slice": {
+      "left": 9,
+      "top": 16,
+      "right": 9,
+      "bottom": 9,
+      "note": "title plaque is in the top edge; use plain_panel for generic boxes"
+    },
+    "detail_layout": {
+      "specimen_frame": [
+        252,
+        20
+      ],
+      "name_text": [
+        304,
+        22,
+        62,
+        7
+      ],
+      "gem": [
+        304,
+        32
+      ],
+      "rarity_text": [
+        313,
+        33,
+        50,
+        6
+      ],
+      "price_coin": [
+        304,
+        44
+      ],
+      "price_text": [
+        315,
+        45,
+        50,
+        6
+      ],
+      "owned_text": [
+        304,
+        56,
+        62,
+        6
+      ],
+      "stepper": [
+        260,
+        84
+      ],
+      "total_coin": [
+        262,
+        108
+      ],
+      "total_text": [
+        274,
+        109,
+        80,
+        7
+      ],
+      "btn_sell": [
+        262,
+        140
+      ],
+      "btn_close": [
+        357,
+        2
+      ]
+    }
+  },
+  "panel_plain_9slice": {
+    "size": [
+      64,
+      48
+    ],
+    "slice": {
+      "left": 9,
+      "top": 9,
+      "right": 9,
+      "bottom": 9
+    }
+  },
+  "slot": {
+    "size": [
+      44,
+      48
+    ],
+    "art_pos": [
+      2,
+      2
+    ],
+    "art_size": [
+      40,
+      44
+    ],
+    "gem_pos": [
+      35,
+      2
+    ],
+    "shiny_pos": [
+      2,
+      2
+    ],
+    "count_badge_pos": [
+      24,
+      36
+    ],
+    "count_text_rect": [
+      26,
+      38,
+      14,
+      6
+    ],
+    "grid_gap": [
+      0,
+      0
+    ],
+    "grid_cols": 5,
+    "grid_rows_visible": 3,
+    "note": "grid inside panel grid_rect; 5 x 44 = 220 wide, 3 x 48 = 144 tall"
+  },
+  "detail_specimen_frame": {
+    "size": [
+      48,
+      52
+    ],
+    "art_pos": [
+      4,
+      4
+    ],
+    "art_size": [
+      40,
+      44
+    ],
+    "note": "shows the selected fish at 1x UI (same as slot); or draw art at 2x UI and use a 88x96 frame scaled from the 9-slice panel"
+  },
+  "purse_plate": {
+    "size": [
+      56,
+      16
+    ],
+    "icon_pos": [
+      1,
+      0
+    ],
+    "text_rect": [
+      18,
+      4,
+      34,
+      8
+    ],
+    "screen_pos_2x": [
+      28,
+      212
+    ]
+  },
+  "stepper": {
+    "minus_size": [
+      14,
+      14
+    ],
+    "plate_size": [
+      30,
+      14
+    ],
+    "plus_size": [
+      14,
+      14
+    ],
+    "gap": 2,
+    "plate_text_rect": [
+      3,
+      3,
+      24,
+      8
+    ],
+    "hold_to_repeat_ms": [
+      400,
+      80
+    ]
+  },
+  "buttons": {
+    "btn_sell": [
+      96,
+      20
+    ],
+    "btn_danger": [
+      80,
+      20
+    ],
+    "btn_plain": [
+      80,
+      20
+    ],
+    "text_rect_inset": [
+      7,
+      5,
+      7,
+      5
+    ],
+    "pressed_text_offset_y": 1
+  },
+  "scroll": {
+    "track": [
+      8,
+      148
+    ],
+    "thumb": [
+      8,
+      26
+    ],
+    "note": "thumb height can be stretched: rows 4..21 are plain"
+  },
+  "modal_warning": {
+    "size": [
+      208,
+      112
+    ],
+    "screen_pos_2x": [
+      192,
+      188
+    ],
+    "gem_pos": [
+      27,
+      33
+    ],
+    "art_pos": [
+      20,
+      48
+    ],
+    "title_text_rect": [
+      42,
+      30,
+      150,
+      10
+    ],
+    "body_text_rect": [
+      72,
+      42,
+      124,
+      40
+    ],
+    "buttons": {
+      "btn_plain (keep it)": [
+        72,
+        88
+      ],
+      "btn_danger (sell anyway)": [
+        154,
+        88
+      ]
+    },
+    "note": "buttons hang off the bottom edge so they overlap the paper slightly"
+  },
+  "coin_burst_sheet": {
+    "frame": [
+      48,
+      40
+    ],
+    "frames": 10,
+    "origin_in_frame": [
+      24,
+      32
+    ],
+    "fps": 20
+  }
+}
