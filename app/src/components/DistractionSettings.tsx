@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getRunningApps, type AppInfo } from "../detection";
 import { JournalSpread } from "./Journal";
 import "./DistractionSettings.css";
@@ -6,9 +6,11 @@ import "./DistractionSettings.css";
 type DistractionSettingsProps = {
   distractions: AppInfo[];
   onChange: (distractions: AppInfo[]) => void;
+  // More settings shown under "Add an app" on the right page (Sound).
+  children?: ReactNode;
 };
 
-function DistractionSettings({ distractions, onChange }: DistractionSettingsProps) {
+function DistractionSettings({ distractions, onChange, children }: DistractionSettingsProps) {
   const [runningApps, setRunningApps] = useState<AppInfo[]>([]);
   const [selectedId, setSelectedId] = useState("");
 
@@ -76,6 +78,7 @@ function DistractionSettings({ distractions, onChange }: DistractionSettingsProp
           )}
 
           <button onClick={refreshRunningApps}>Refresh running apps</button>
+          {children}
         </div>
       }
     />

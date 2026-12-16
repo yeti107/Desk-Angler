@@ -22,3 +22,29 @@
   flex: 1;
   min-width: 0;
 }
+
+/* Sound: the menu music's volume sliders, under "Add an app". */
+.sound-settings {
+  margin-top: 1rem;
+}
+
+.sound-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.sound-slider > span:first-child {
+  width: 5.5em;
+}
+
+.sound-slider input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.sound-value {
+  width: 3em;
+  text-align: right;
+}

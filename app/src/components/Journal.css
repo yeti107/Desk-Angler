@@ -199,6 +199,12 @@
   outline-offset: 0;
 }
 
+/* The music toggle: styled like the cog, just to its left (the last tab
+   ends at x=172). */
+.app .journal-music {
+  left: calc(var(--px) * 174);
+}
+
 /* ---------- Gold and alerts ---------- */
 
 /* On the desk, top left, before the tabs. */

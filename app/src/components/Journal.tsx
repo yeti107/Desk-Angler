@@ -116,3 +116,58 @@ export function SettingsCog({ active, onClick, disabled = false }: SettingsCogPr
     </button>
   );
 }
+
+// Pixel speakers, 9x9 like the cog: sound waves when the music is on, a
+// cross when it's muted.
+const SPEAKER_ON = [
+  "....#....",
+  "...##..#.",
+  "#####...#",
+  "#####.#.#",
+  "#####.#.#",
+  "#####.#.#",
+  "#####...#",
+  "...##..#.",
+  "....#....",
+];
+const SPEAKER_MUTED = [
+  "....#....",
+  "...##....",
+  "#####....",
+  "#####.#.#",
+  "#####..#.",
+  "#####.#.#",
+  "#####....",
+  "...##....",
+  "....#....",
+];
+
+type MusicToggleProps = {
+  muted: boolean;
+  onClick: () => void;
+};
+
+// Next to the cog: mutes or unmutes the menu music.
+export function MusicToggle({ muted, onClick }: MusicToggleProps) {
+  const label = muted ? "Unmute music" : "Mute music";
+  const art = muted ? SPEAKER_MUTED : SPEAKER_ON;
+  return (
+    <button
+      className="journal-cog journal-music"
+      aria-label={label}
+      aria-pressed={muted}
+      title={label}
+      onClick={onClick}
+    >
+      <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+        {art.flatMap((row, y) =>
+          [...row].map((pixel, x) =>
+            pixel === "#" ? (
+              <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />
+            ) : null,
+          ),
+        )}
+      </svg>
+    </button>
+  );
+}

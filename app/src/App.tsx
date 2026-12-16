@@ -7,6 +7,7 @@ import Fisherman from "./components/Fisherman";
 import {
   JournalSpread,
   JournalTabs,
+  MusicToggle,
   SettingsCog,
   DESIGN_SCALE,
   JOURNAL_ZOOM,
@@ -21,6 +22,7 @@ import {
 import RevealTable from "./components/reveal/RevealTable";
 import FishShop from "./components/shop/FishShop";
 import Shop from "./components/Shop";
+import SoundSettings from "./components/SoundSettings";
 import TitleToJournal, { type MenuPhase } from "./components/TitleToJournal";
 import {
   loadDistractions,
@@ -69,6 +71,7 @@ import {
 import { INITIAL_PRESENCE, updatePresence } from "./presence";
 import { onTogglePauseRequest, publishSessionInfo } from "./widgetBridge";
 import { useCameraWhileVisible } from "./useCameraWhileVisible";
+import { useMenuMusic } from "./useMenuMusic";
 
 type SessionState = "idle" | "running" | "ended";
 // Which screen to show while no session is running.
@@ -142,6 +145,9 @@ function App() {
   // The fish shop scene (door, shopkeeper, sell menu) is showing over the
   // journal.
   const [shopOpen, setShopOpen] = useState(false);
+  // The menu music plays on the title screen and the journal between
+  // sessions. Sessions (and their reveal) and the fish shop are quiet.
+  const music = useMenuMusic(session === "idle" && !shopOpen);
 
   const sessionCatches = inventory.filter(
     (caught) => caught.sessionId === sessionId,
@@ -496,7 +502,9 @@ function App() {
           <DistractionSettings
             distractions={distractions}
             onChange={setDistractions}
-          />
+          >
+            <SoundSettings volumes={music.volumes} onChange={music.setVolumes} />
+          </DistractionSettings>
         );
     }
   }
@@ -537,6 +545,7 @@ function App() {
                 onClick={() => selectTab("settings")}
                 disabled={session !== "idle"}
               />
+              <MusicToggle muted={music.muted} onClick={music.toggleMuted} />
               <div className="journal-gold" title="Gold">
                 {gold}
                 <span aria-hidden="true">g</span>
