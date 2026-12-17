@@ -1,0 +1,426 @@
+/* The Feats tab (Feats.tsx). Everything here is inside .screen-scope, so
+   1px is 1 screen pixel. The left page is at (76, 100), 308 wide; the right
+   page at (416, 100), 308 wide; both 448 tall (Journal.css). Fonts are only
+   ever 20px or 30px; the art is only ever at its exact size. */
+
+.journal-page:has(> .feats-page) {
+  overflow: hidden;
+}
+
+.feats-page {
+  display: flex;
+  flex-direction: column;
+  height: 448px;
+  box-sizing: border-box;
+}
+
+.feats-page img {
+  image-rendering: pixelated;
+}
+
+/* ---------- Page headers ---------- */
+
+.feats-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex: none;
+  height: 36px;
+}
+
+.app .journal-page .feats-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 36px;
+  color: #f2c060;
+  text-shadow: 0 3px 0 #1a120c;
+}
+
+.feats-count {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 24px;
+  color: #d8cdb4;
+}
+
+/* ---------- Left page: categories ---------- */
+
+.feats-categories {
+  display: flex;
+  flex-direction: column;
+  width: 304px;
+}
+
+.app .feats-category {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 60px;
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  color: #f0e2c4;
+}
+
+.app .feats-category:hover:not(:disabled),
+.app .feats-category:active:not(:disabled) {
+  transform: none;
+  border-color: transparent;
+}
+
+.app .feats-category:focus-visible {
+  outline: 2px dashed #d8cdb4;
+  outline-offset: 2px;
+}
+
+/* The hand-drawn pencil outline round the selected row, at its exact size
+   (316x72), never stretched. */
+.feats-pencil-box {
+  position: absolute;
+  left: -6px;
+  top: -4px;
+  width: 316px;
+  height: 72px;
+  pointer-events: none;
+}
+
+.feats-seal {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.feats-category-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  /* Clear of the pencil outline's right edge. */
+  margin-right: 6px;
+}
+
+.feats-category-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.feats-category-name {
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.feats-category.selected .feats-category-name {
+  color: #f2c060;
+}
+
+.feats-category-count {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 24px;
+  color: #d8cdb4;
+}
+
+/* ---------- Progress bars ---------- */
+
+.feats-bar {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  box-sizing: border-box;
+  border: 8px solid transparent;
+  border-image: var(--feats-bar-frame) 8 fill / 8px stretch;
+  image-rendering: pixelated;
+}
+
+/* 12px tall, pulled up 4px into the frame's groove (and out to its left
+   edge). */
+.feats-bar-fill {
+  position: relative;
+  display: block;
+  height: 12px;
+  margin: -4px 0 0 -4px;
+  background: var(--feats-bar-fill) repeat-x 0 0 / 4px 12px;
+  image-rendering: pixelated;
+}
+
+.feats-bar-fill.done {
+  background-image: var(--feats-bar-fill-done);
+}
+
+/* The bright leading edge of a partial fill. */
+.feats-bar-cap {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 4px;
+  height: 12px;
+  background: var(--feats-bar-cap) no-repeat 0 0 / 4px 12px;
+  image-rendering: pixelated;
+}
+
+/* ---------- Right page: the list of slips ---------- */
+
+.feats-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #7a6c58 transparent;
+}
+
+.feats-slip {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 16px solid transparent;
+  border-image: var(--feats-slip) 16 fill / 16px stretch;
+  image-rendering: pixelated;
+  color: #2a1e16;
+}
+
+.feats-slip.claimed {
+  opacity: 0.8;
+}
+
+.feats-slip-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+}
+
+.feats-slip-seal {
+  width: 52px;
+  height: 52px;
+}
+
+/* The fish's specimen sketch, at its real size (80x88, the x2 the
+   Collection uses). The fish itself is at most about 60x54 in the middle,
+   so the file's empty margins hang outside the 52x52 icon slot: the
+   negative margins keep its layout box at 52x52. */
+.feats-slip-fish {
+  width: 80px;
+  height: 88px;
+  margin: -18px -14px;
+}
+
+.feats-slip-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.feats-slip.claimable .feats-slip-text {
+  /* Clear of the 92px ticket. */
+  margin-right: 96px;
+}
+
+.feats-slip-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 24px;
+}
+
+.feats-slip-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.feats-slip-desc {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* Next to the ticket the text column is narrow: the name and description
+   may wrap there. */
+.feats-slip.claimable .feats-slip-line {
+  height: auto;
+}
+
+.feats-slip.claimable .feats-slip-name,
+.feats-slip.claimable .feats-slip-desc {
+  white-space: normal;
+}
+
+.feats-slip-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+}
+
+.feats-slip-count,
+.feats-slip-complete {
+  flex: none;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.feats-slip-complete {
+  color: #6a6a2e;
+}
+
+.feats-reward {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* The sell menu's coin, 18x18 (its art at x2). */
+.feats-coin {
+  width: 18px;
+  height: 18px;
+}
+
+/* The claimed stamp: 36x36, its exact size. The negative margins keep it
+   from making line 1 taller. */
+.feats-stamp {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -6px 0;
+}
+
+.feats-stamp.thump {
+  animation: feats-thump 120ms steps(3, end);
+}
+
+@keyframes feats-thump {
+  from {
+    transform: scale(1.4);
+  }
+}
+
+/* ---------- The reward ticket ---------- */
+
+.app .feats-ticket {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 92px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 12px 12px 12px 16px;
+  border-image: var(--feats-ticket) 12 12 12 16 fill / 12px 12px 12px 16px stretch;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  image-rendering: pixelated;
+  color: #f6e6c8;
+}
+
+.app .feats-ticket:hover:not(:disabled) {
+  border-color: transparent;
+  border-image-source: var(--feats-ticket-hover);
+}
+
+.app .feats-ticket:active:not(:disabled) {
+  transform: none;
+}
+
+.app .feats-ticket:disabled {
+  opacity: 1;
+}
+
+.app .feats-ticket:focus-visible {
+  outline: 2px dashed #2a1e16;
+  outline-offset: -6px;
+}
+
+.feats-ticket-claim {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* Tears off along the perforation: 4px right, then drops and fades. */
+.app .feats-ticket.tearing {
+  animation: feats-tear 250ms steps(6, end) forwards;
+}
+
+@keyframes feats-tear {
+  20% {
+    transform: translate(4px, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(4px, 24px);
+    opacity: 0;
+  }
+}
+
+/* ---------- Flying coins ---------- */
+
+/* Over the whole journal (800x600 in screen pixels), above the pages. */
+.feats-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.journal-pages > .feats-fx {
+  pointer-events: none;
+}
+
+.feats-flying-coin {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background-repeat: no-repeat;
+  background-size: 108px 18px;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feats-stamp.thump,
+  .app .feats-ticket.tearing {
+    animation: none;
+  }
+}

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import Collection from "./components/Collection";
 import ComingSoon from "./components/ComingSoon";
 import { preloadSpecimenArt } from "./components/specimenArt";
 import DistractionSettings from "./components/DistractionSettings";
+import Feats from "./components/feats/Feats";
 import Fisherman from "./components/Fisherman";
 import {
   JournalSpread,
@@ -54,6 +55,21 @@ import {
   saveGold,
 } from "./game/gold";
 import {
+  FEATS,
+  featStatus,
+  loadFeatClaims,
+  saveFeatClaims,
+  type FeatClaims,
+} from "./game/feats";
+import {
+  isNightCatch,
+  loadLifetime,
+  recordSale,
+  recordSession,
+  saveLifetime,
+  type LifetimeStats,
+} from "./game/lifetime";
+import {
   loadSpeciesStats,
   recordCatch,
   recordSessionFocus,
@@ -98,6 +114,9 @@ function pageOrder(page: Page) {
     : TABS.findIndex((tab) => tab.page === page);
 }
 
+// How long the gold counter takes to count up after a feat is claimed.
+const GOLD_COUNT_MS = 400;
+
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -130,6 +149,20 @@ function App() {
   // Species with a fresh catch the player hasn't looked at in the Collection
   // yet (the "new" ribbon).
   const [newCatches, setNewCatches] = useState<string[]>(loadNewCatches);
+  // Player-wide stats for the Feats tab, and which feats have been claimed.
+  const [lifetime, setLifetime] = useState<LifetimeStats>(() =>
+    loadLifetime(inventory, gold),
+  );
+  const [featClaims, setFeatClaims] = useState<FeatClaims>(loadFeatClaims);
+  // Mirrors featClaims, so a double click can't pay a feat out twice before
+  // the state updates.
+  const claimedRef = useRef(featClaims);
+  // The gold counter counting up after a feat is claimed: from, to, and when
+  // it starts (performance.now() time).
+  const [goldCount, setGoldCount] = useState<{ from: number; to: number; start: number } | null>(
+    null,
+  );
+  const [goldCountNow, setGoldCountNow] = useState(0);
   const [distractions, setDistractions] = useState<AppInfo[]>(loadDistractions);
   const [frontmostApp, setFrontmostApp] = useState<AppInfo | null>(null);
   const [presence, setPresence] = useState(INITIAL_PRESENCE);
@@ -204,6 +237,12 @@ function App() {
           : [...previous, caught.fishId],
       );
     }
+    if (isNightCatch(caught)) {
+      setLifetime((previous) => ({
+        ...previous,
+        nightCatches: previous.nightCatches + 1,
+      }));
+    }
     if (caught.isShiny) {
       setShinyDiscoveries((previous) =>
         previous.includes(caught.fishId)
@@ -245,6 +284,71 @@ function App() {
   useEffect(() => {
     saveSpeciesStats(speciesStats);
   }, [speciesStats]);
+
+  // The most gold ever held, for the Kit feats.
+  useEffect(() => {
+    setLifetime((previous) =>
+      gold > previous.peakGold ? { ...previous, peakGold: gold } : previous,
+    );
+  }, [gold]);
+
+  useEffect(() => {
+    saveLifetime(lifetime);
+  }, [lifetime]);
+
+  useEffect(() => {
+    saveFeatClaims(featClaims);
+  }, [featClaims]);
+
+  // Every feat's progress, worked out from the stats.
+  const feats = useMemo(() => {
+    const sources = { speciesStats, discoveries, shinyDiscoveries, lifetime, gold };
+    return FEATS.map((def) => featStatus(def, sources, featClaims));
+  }, [speciesStats, discoveries, shinyDiscoveries, lifetime, gold, featClaims]);
+
+  // Pays out a feat's reward, once. Returns false if it was already claimed
+  // or isn't complete. countDelay: ms until the gold counter counts up (0:
+  // no count, the new total shows at once).
+  function claimFeat(featId: string, countDelay: number) {
+    const status = feats.find((f) => f.def.id === featId);
+    if (!status || status.state !== "claimable" || featId in claimedRef.current) {
+      return false;
+    }
+    const claims = { ...claimedRef.current, [featId]: new Date().toISOString() };
+    claimedRef.current = claims;
+    setFeatClaims(claims);
+    setGold((previous) => previous + status.def.reward);
+    if (countDelay > 0) {
+      const start = performance.now() + countDelay;
+      setGoldCountNow(performance.now());
+      setGoldCount({ from: gold, to: gold + status.def.reward, start });
+    }
+    return true;
+  }
+
+  // Runs the gold counter's count-up, only while it's playing.
+  useEffect(() => {
+    if (!goldCount) {
+      return;
+    }
+    let raf = 0;
+    const loop = (t: number) => {
+      if (t >= goldCount.start + GOLD_COUNT_MS) {
+        setGoldCount(null);
+        return;
+      }
+      setGoldCountNow(t);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [goldCount]);
+
+  let goldShown = gold;
+  if (goldCount) {
+    const p = Math.min(Math.max((goldCountNow - goldCount.start) / GOLD_COUNT_MS, 0), 1);
+    goldShown = Math.round(goldCount.from + (goldCount.to - goldCount.from) * p);
+  }
 
   useCameraWhileVisible(session === "running");
 
@@ -296,6 +400,9 @@ function App() {
         focusedSeconds,
       ),
     );
+    setLifetime((previous) =>
+      recordSession(previous, focusedSeconds, sessionCatches.length),
+    );
     setSession("ended");
   }
 
@@ -319,6 +426,7 @@ function App() {
       previous.filter((caught) => caught.id !== caughtId),
     );
     setGold((previous) => previous + getPrice(fish));
+    setLifetime((previous) => recordSale(previous, 1, getPrice(fish)));
   }
 
   // Sells fish and adds their price to the player's gold. `selection` maps a
@@ -345,6 +453,7 @@ function App() {
       previous.filter((caught) => !soldIds.has(caught.id)),
     );
     setGold((previous) => previous + earned);
+    setLifetime((previous) => recordSale(previous, sold.length, earned));
   }
 
   // Plays a page turn over the journal. Wrapped in useCallback so screens
@@ -476,16 +585,7 @@ function App() {
           />
         );
       case "achievements":
-        return (
-          <JournalSpread
-            left={
-              <div className="home">
-                <h2>Achievements</h2>
-                <p className="hand">Nothing here yet.</p>
-              </div>
-            }
-          />
-        );
+        return <Feats feats={feats} onClaim={claimFeat} />;
       case "customise":
         return (
           <ComingSoon
@@ -550,7 +650,7 @@ function App() {
               />
               <MusicToggle muted={music.muted} onClick={music.toggleMuted} />
               <div className="journal-gold" title="Gold">
-                {gold}
+                {goldShown}
                 <span aria-hidden="true">g</span>
                 <span className="visually-hidden"> gold</span>
               </div>
