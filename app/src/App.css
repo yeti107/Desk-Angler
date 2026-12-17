@@ -3,6 +3,10 @@
 
 @import "@fontsource/pixelify-sans/400.css";
 @import "@fontsource/pixelify-sans/700.css";
+/* Desk Angler Pixel: the game's own pixel-grid font. Pixelify Sans stays as
+   the fallback for characters it doesn't have. See FONT_IMPLEMENTATION.md
+   in that folder: font sizes must be whole multiples of 10 screen px. */
+@import "./assets/fonts/desk_angler_font/desk-angler-fonts.css";
 
 /* Colours. Light mode is a bright, sunny lake. The dark set below swaps
    these for an "evening lake" when macOS is in dark mode. */
@@ -44,8 +48,23 @@
   --warning-border: #e8b434;
   --warning-text: #6b4a00;
 
-  --font-pixel: "Pixelify Sans", ui-monospace, monospace;
-  --font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-pixel: "Desk Angler Pixel", "Pixelify Sans", monospace;
+  --font-body: "Desk Angler Pixel", "Pixelify Sans", monospace;
+  --font-small: "Desk Angler Pixel Small", "Desk Angler Pixel", monospace;
+  --font-hand: "Desk Angler Hand", "Desk Angler Pixel", monospace;
+  /* Sizes (1 CSS px = 1 screen px here). Inside the journal, which is
+     zoomed by 4/3, Journal.css sets the same names to 3/4 of these, so they
+     still land on whole multiples of 10 on screen. */
+  --fs-1x: 10px;
+  --fs-2x: 20px;
+  --fs-3x: 30px;
+  --fs-4x: 40px;
+  --fs-6x: 60px;
+  --lh-2x: 28px;
+  --lh-2x-tight: 24px;
+  --lh-small: 18px;
+  --lh-3x: 42px;
+  --lh-4x: 56px;
 }
 
 /* Evening lake: dusky blue-purple sky, lighter towards the horizon. */
@@ -90,32 +109,33 @@ html:not(.widget-window) body {
   background: linear-gradient(var(--bg-top), var(--bg-bottom)) fixed;
   color: var(--text);
   font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
 }
 
-/* Headings use the pixel font; body text stays readable. */
+/* Headings: the pixel font in bold. */
 .app h1,
 .app h2,
 .app h3 {
   font-family: var(--font-pixel);
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .app h1 {
   margin: 0;
-  font-size: 1.8rem;
+  font-size: var(--fs-4x);
+  line-height: var(--lh-4x);
   color: var(--title);
 }
 
 .app h2 {
   margin: 0 0 0.75rem;
-  font-size: 1.4rem;
+  font-size: var(--fs-3x);
+  line-height: var(--lh-3x);
 }
 
 .app h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-2x);
+  line-height: var(--lh-2x-tight);
 }
 
 .app p {
@@ -124,6 +144,24 @@ html:not(.widget-window) body {
 
 .muted {
   color: var(--text-muted);
+}
+
+/* Handwriting: things the angler has written in the journal (notes on a
+   fish, where it was caught, margin scribbles, tips). Not for buttons,
+   numbers people need to read quickly, or long paragraphs. It has no bold;
+   for emphasis use the red ink. The inks are set with the page colours
+   (--hand-ink, --hand-red in Journal.css); the fallbacks are dark inks for
+   light paper. */
+.hand {
+  font-family: var(--font-hand);
+  font-size: var(--fs-2x);
+  font-weight: 400;
+  line-height: var(--lh-2x);
+  color: var(--hand-ink, #3a2a1c);
+}
+
+.hand.hand-red {
+  color: var(--hand-red, #8a2a1a);
 }
 
 /* A "panel" is the chunky box most content sits in. The hard bottom shadow
@@ -140,7 +178,7 @@ html:not(.widget-window) body {
 .app button {
   font: inherit;
   font-family: var(--font-pixel);
-  font-size: 1rem;
+  font-size: var(--fs-2x);
   color: var(--text);
   background: var(--surface-2);
   border: 2px solid var(--border);
@@ -204,9 +242,9 @@ html:not(.widget-window) body {
 
 /* Rarity labels. */
 .rarity {
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-family: var(--font-small);
+  font-size: var(--fs-2x);
+  line-height: var(--lh-small);
   text-transform: capitalize;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
@@ -249,7 +287,7 @@ html:not(.widget-window) body {
 }
 
 .app .start-button {
-  font-size: 1.15em;
+  font-size: var(--fs-3x);
   padding: 0.6em 1.4em;
 }
 
@@ -260,7 +298,7 @@ html:not(.widget-window) body {
 
 .session-status {
   font-family: var(--font-pixel);
-  font-size: 1.2rem;
+  font-size: var(--fs-2x);
   margin-bottom: 0.25rem;
 }
 

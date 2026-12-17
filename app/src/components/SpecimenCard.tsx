@@ -65,15 +65,18 @@ type SpecimenFishProps = {
 // sprite in the card's picture area instead.
 function SpecimenFish({ fish, silhouette, scale }: SpecimenFishProps) {
   const art = specimenFish(fish.id);
-  const className = silhouette ? "specimen-silhouette" : undefined;
+  const className = silhouette
+    ? "specimen-fish specimen-silhouette"
+    : "specimen-fish";
   if (art) {
     return <img className={className} src={art} alt="" />;
   }
   // The sprite is 16x10, so at 32 wide each sprite pixel is 2 screen pixels,
-  // the same as the specimen art's pixels.
+  // the same as the specimen art's pixels. The x2 card is drawn at 3 screen
+  // px per art pixel (SpecimenCard.css), so there it's 48 wide.
   return (
     <span className={`specimen-placeholder${silhouette ? " specimen-silhouette" : ""}`}>
-      <FishSprite fish={fish} size={32 * scale} />
+      <FishSprite fish={fish} size={scale === 2 ? 48 : 32} />
     </span>
   );
 }

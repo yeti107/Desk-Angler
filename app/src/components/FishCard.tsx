@@ -28,10 +28,18 @@ const SHINE: Record<Rarity, number> = {
   legendary: 0.6,
 };
 
-// Font sizes to try, in grid pixels, biggest first. A name or text that
-// doesn't fit steps down a size rather than wrapping or spilling out.
-const NAME_SIZES = [7.5, 6.5, 5.5, 4.5];
-const TEXT_SIZES = [5.5, 5, 4.5, 4];
+// Font sizes to try, in screen px, biggest first. A name or text that
+// doesn't fit steps down a size rather than wrapping or spilling out. The
+// pixel font is only sharp at whole multiples of 10px, so those are the only
+// steps. The name starts at 10 x scale (one font pixel per card pixel), the
+// text at 5 x scale (two per card pixel at x4).
+function sharpSizes(largest: number) {
+  const sizes = [];
+  for (let size = Math.floor(largest / 10) * 10; size >= 10; size -= 10) {
+    sizes.push(size);
+  }
+  return sizes.length > 0 ? sizes : [10];
+}
 
 const LAYERS: CardLayer[] = ["frame", "banner", "box"];
 
@@ -65,8 +73,8 @@ function FishCard({
   // Shrinks the name and text one size at a time until they fit.
   useLayoutEffect(() => {
     function fit() {
-      shrinkToFit(nameBox.current, NAME_SIZES, scale, (el) => el.scrollWidth > el.clientWidth);
-      shrinkToFit(textBox.current, TEXT_SIZES, scale, (el) => el.scrollHeight > el.clientHeight);
+      shrinkToFit(nameBox.current, sharpSizes(10 * scale), (el) => el.scrollWidth > el.clientWidth);
+      shrinkToFit(textBox.current, sharpSizes(5 * scale), (el) => el.scrollHeight > el.clientHeight);
     }
     fit();
     // Measure again once the pixel font has loaded.
@@ -124,14 +132,13 @@ function FishCard({
 function shrinkToFit(
   el: HTMLElement | null,
   sizes: number[],
-  scale: number,
   overflows: (el: HTMLElement) => boolean,
 ) {
   if (!el) {
     return;
   }
   for (const size of sizes) {
-    el.style.fontSize = `${size * scale}px`;
+    el.style.fontSize = `${size}px`;
     if (!overflows(el)) {
       return;
     }

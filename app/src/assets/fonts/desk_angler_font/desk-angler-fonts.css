@@ -1,0 +1,82 @@
+/* Desk Angler Pixel: pixel-grid fonts for Desk Angler.
+   Every glyph sits on an exact grid: 1 font pixel = font-size / 10.
+   Use font-size in whole multiples of 10px and the text is pixel-perfect.  */
+
+@font-face {
+  font-family: "Desk Angler Pixel";
+  src: url("./fonts/DeskAnglerPixel-Regular.woff2") format("woff2"),
+       url("./fonts/DeskAnglerPixel-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Desk Angler Pixel";
+  src: url("./fonts/DeskAnglerPixel-Bold.woff2") format("woff2"),
+       url("./fonts/DeskAnglerPixel-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Desk Angler Pixel Small";
+  src: url("./fonts/DeskAnglerPixelSmall-Regular.woff2") format("woff2"),
+       url("./fonts/DeskAnglerPixelSmall-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Desk Angler Hand";
+  src: url("./fonts/DeskAnglerHand-Regular.woff2") format("woff2"),
+       url("./fonts/DeskAnglerHand-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  /* the two variables the app already uses: swap these and everything follows */
+  --font-pixel: "Desk Angler Pixel", "Pixelify Sans", monospace;
+  --font-body:  "Desk Angler Pixel", "Pixelify Sans", monospace;
+  --font-small: "Desk Angler Pixel Small", "Desk Angler Pixel", monospace;
+  --font-hand:  "Desk Angler Hand", "Desk Angler Pixel", monospace;   /* journal notes, scribbles */
+
+  /* sizes: ONLY these. 1x is the native pixel size (7px capitals). */
+  --fs-1x: 10px;   /* tiny: avoid for reading */
+  --fs-2x: 20px;   /* body text, labels, buttons, tabs, gold counter */
+  --fs-3x: 30px;   /* headings */
+  --fs-4x: 40px;   /* big titles */
+
+  /* line heights that keep the baseline on a whole pixel (12 or 14 font px) */
+  --lh-2x: 28px;   /* paragraphs */
+  --lh-2x-tight: 24px;
+  --lh-3x: 42px;
+  --lh-4x: 56px;
+}
+
+/* apply to everything drawn in the pixel fonts */
+.pixel-text,
+:root {
+  -webkit-font-smoothing: none;          /* macOS WebKit: no grey fringes */
+  font-smooth: never;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  text-rendering: optimizeSpeed;         /* no sub-pixel positioning tricks */
+  letter-spacing: 0;                     /* spacing is built into the glyphs */
+}
+
+/* ready-made roles */
+.t-title   { font: 700 var(--fs-4x)/var(--lh-4x) var(--font-pixel); }
+.t-heading { font: 700 var(--fs-3x)/var(--lh-3x) var(--font-pixel); }
+.t-label   { font: 700 var(--fs-2x)/var(--lh-2x-tight) var(--font-pixel); }
+.t-body    { font: 400 var(--fs-2x)/var(--lh-2x) var(--font-body); }
+.t-number  { font: 700 var(--fs-2x)/var(--lh-2x-tight) var(--font-pixel); font-variant-numeric: tabular-nums; }
+.t-hand    { font: 400 var(--fs-2x)/var(--lh-2x) var(--font-hand); }
+.t-hand-lg { font: 400 var(--fs-3x)/var(--lh-3x) var(--font-hand); }
+.t-small   { font: 400 var(--fs-2x)/18px var(--font-small); }
+
+/* shadows must move by whole font pixels too: 1 font px at 2x = 2px */
+.t-shadow-2x { text-shadow: 0 2px 0 rgba(10, 6, 8, 0.9); }
+.t-shadow-3x { text-shadow: 0 3px 0 rgba(10, 6, 8, 0.9); }

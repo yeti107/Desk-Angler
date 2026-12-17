@@ -9,9 +9,13 @@
   height: 88px;
 }
 
+/* The "x2" card on the Collection's details page. Every layer is drawn on a
+   40x44 grid and exported doubled, so at 120x132 each grid pixel is exactly
+   3 screen px: sharp, and 3/4 the size of a true x2 (160x176), which was
+   too big. */
 .specimen-card.specimen-x2 {
-  width: 160px;
-  height: 176px;
+  width: 120px;
+  height: 132px;
 }
 
 /* Every layer fills the card and lines up exactly. */
@@ -40,10 +44,22 @@
 }
 
 .specimen-x2 .specimen-placeholder {
-  left: 20px;
-  top: 56px;
-  width: 108px;
-  height: 48px;
+  left: 15px;
+  top: 42px;
+  width: 81px;
+  height: 36px;
+}
+
+/* On the x2 card the fish sketch is a little smaller than the card: 2 screen
+   px per sketch pixel instead of 3, the next size down that stays sharp.
+   The sketch is a full-card layer (40x44 sketch pixels), so it's shrunk
+   round the picture area's centre, (54, 60); offsets are whole pixels.
+   Delete this rule to draw the fish at the card's size again. */
+.specimen-x2 > img.specimen-fish {
+  left: 18px;
+  top: 20px;
+  width: 80px;
+  height: 88px;
 }
 
 /* An uncaught fish: just its shape, faint pencil-dark. */

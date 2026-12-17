@@ -82,9 +82,9 @@
 
 .fs-dialogue-text {
   margin: 0;
-  font-size: 28px;
-  line-height: 40px;
-  text-shadow: 2px 2px 0 var(--fs-shadow);
+  font-size: 30px;
+  line-height: 42px;
+  text-shadow: 3px 3px 0 var(--fs-shadow);
 }
 
 /* The untyped rest of the line holds its space so words don't jump. */
@@ -129,7 +129,7 @@
   box-shadow: 4px 4px 0 var(--fs-shadow);
   color: var(--fs-ink);
   font-size: 20px;
-  line-height: 26px;
+  line-height: 24px;
   pointer-events: none;
 }
 
@@ -157,7 +157,7 @@
   image-rendering: pixelated;
   color: var(--fs-cream);
   font-family: var(--font-pixel);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
   text-transform: uppercase;
   text-shadow: 2px 2px 0 var(--fs-shadow);
@@ -274,7 +274,9 @@
   width: 68px;
   height: 16px;
   line-height: 16px;
-  font-size: 16px;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--fs-cream);
   text-shadow: 2px 2px 0 var(--fs-shadow);
 }
@@ -287,7 +289,7 @@
   height: 16px;
   margin: 0;
   line-height: 16px;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
   text-align: center;
   text-transform: uppercase;
@@ -383,7 +385,8 @@
   width: 28px;
   height: 12px;
   line-height: 12px;
-  font-size: 12px;
+  font-family: var(--font-small);
+  font-size: 20px;
   text-align: center;
   color: var(--fs-cream);
 }
@@ -424,7 +427,8 @@
   inset: 0;
   pointer-events: none;
   color: var(--fs-ink);
-  font-size: 14px;
+  font-family: var(--font-small);
+  font-size: 20px;
   line-height: 14px;
   text-transform: uppercase;
 }
@@ -446,7 +450,8 @@
   left: 608px;
   top: 44px;
   width: 124px;
-  font-size: 16px;
+  font-family: var(--font-pixel);
+  font-size: 20px;
   line-height: 14px;
   font-weight: 700;
   white-space: nowrap;
@@ -511,7 +516,8 @@
   width: 48px;
   height: 16px;
   line-height: 16px;
-  font-size: 16px;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--fs-ink);
 }
@@ -525,7 +531,7 @@
   left: 548px;
   top: 218px;
   width: 160px;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -591,7 +597,7 @@
   width: 300px;
   height: 20px;
   line-height: 20px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -616,7 +622,7 @@
   width: 248px;
   height: 80px;
   margin: 0;
-  font-size: 15px;
+  font-size: 20px;
   line-height: 18px;
   text-transform: uppercase;
 }

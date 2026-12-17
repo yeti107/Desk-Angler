@@ -226,7 +226,7 @@ function Collection({
         <>
           <div className="collection-area-head">
             <h2>{page.area}</h2>
-            <span className="muted">
+            <span className="hand">
               {areaCaught}/{areaFish.length} caught
             </span>
           </div>
@@ -382,13 +382,13 @@ function FishDetails({
           </span>
           <div className="collection-fish-info">
             <h3>???</h3>
-            <p className="muted">Not caught yet.</p>
+            <p className="hand">Not caught yet.</p>
             {fish.biteHint && (
-              <p className="collection-description">{fish.biteHint}</p>
+              <p className="collection-description hand hand-red">{fish.biteHint}</p>
             )}
           </div>
         </div>
-        <p className="collection-where">
+        <p className="collection-where hand">
           <PinIcon />
           {areaOf(fish)}
         </p>
@@ -434,10 +434,10 @@ function FishDetails({
       </div>
 
       {fish.description && (
-        <p className="collection-description">{fish.description}</p>
+        <p className="collection-description hand">{fish.description}</p>
       )}
       {fish.biteHint && (
-        <p className="collection-description collection-hint">
+        <p className="collection-description hand hand-red">
           {fish.biteHint}
         </p>
       )}
@@ -461,7 +461,7 @@ function FishDetails({
         </div>
       </dl>
 
-      <p className="collection-where">
+      <p className="collection-where hand">
         <PinIcon />
         {areaOf(fish)}
       </p>
@@ -578,7 +578,7 @@ function CardViewer({
               </button>
             </div>
           )}
-          <p className="muted collection-viewer-hint">Drag the card to tilt it</p>
+          <p className="hand collection-viewer-hint">Drag the card to tilt it</p>
           <button ref={closeButton} onClick={onClose}>
             Close
           </button>

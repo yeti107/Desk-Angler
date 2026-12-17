@@ -50,7 +50,7 @@
   justify-content: center;
   background: #141118;
   font-family: var(--font-pixel);
-  font-size: calc(var(--s) * 4px);
+  font-size: calc(var(--s) * 5px);
   color: #7a6c58;
   text-transform: uppercase;
 }
@@ -69,16 +69,19 @@
   overflow: hidden;
 }
 
-/* The name, on the banner: x 14, w 72, h 7. One line: too long and it
-   steps down a size (FishCard.tsx). */
+/* The name, on the banner: x 14, w 72, h 7. Small font at 10 x scale, so
+   one font pixel is one card pixel. Too long and it steps down a size
+   (FishCard.tsx). */
 .fish-card-name {
   left: 14%;
   top: 52.142857%;
   width: 72%;
   height: 5%;
-  font-size: calc(var(--s) * 7.5px);
-  font-weight: 700;
-  line-height: 1;
+  box-sizing: border-box;
+  padding-top: calc(var(--s) * 1px);
+  font-family: var(--font-small);
+  font-size: calc(var(--s) * 10px);
+  line-height: calc(var(--s) * 7px);
   white-space: nowrap;
   color: #f0e2b8;
   text-shadow: 0 calc(var(--s) * 1px) 0 #1a1216;
@@ -97,8 +100,8 @@
   height: 20%;
   flex-direction: column;
   gap: 0.3em;
-  font-size: calc(var(--s) * 5.5px);
-  line-height: 1.05;
+  font-size: calc(var(--s) * 5px);
+  line-height: 1.1;
   color: #2a221c;
 }
 

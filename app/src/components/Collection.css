@@ -26,12 +26,8 @@
 
 .app .collection-area-head h2 {
   margin: 0;
-  font-size: 15px;
-  line-height: 16px;
-}
-
-.collection-area-head .muted {
-  font-size: 11px;
+  font-size: var(--fs-2x);
+  line-height: var(--lh-2x-tight);
 }
 
 /* How much of the area has been caught. */
@@ -79,7 +75,8 @@
   height: 14px;
   margin-top: auto;
   padding-top: 6px;
-  font-size: 11px;
+  font-family: var(--font-small);
+  font-size: var(--fs-2x);
 }
 
 .app .collection-turn {
@@ -88,7 +85,8 @@
   border: 0;
   background: none;
   box-shadow: none;
-  font-size: 11px;
+  font-family: var(--font-small);
+  font-size: var(--fs-2x);
   color: var(--text-muted);
 }
 
@@ -112,8 +110,9 @@
   border-radius: 999px;
   background: transparent;
   box-shadow: none;
-  font-size: 11px;
-  line-height: 14px;
+  font-family: var(--font-small);
+  font-size: var(--fs-2x);
+  line-height: var(--lh-small);
   color: var(--text);
 }
 
@@ -136,27 +135,34 @@
 
 .collection-fish-top {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
-/* The specimen card at 2x: 160x176 screen px, with the visible card at
-   (12, 20)-(140, 164). The side and bottom margins (screen px, because of
-   .screen-scope) are pulled in so the card lines up with the page edge.
+/* The specimen card at "x2": 120x132 screen px (see SpecimenCard.css),
+   with the visible card at (9, 15)-(105, 123). The side and bottom margins
+   (screen px, because of .screen-scope) are pulled in so the card lines up
+   with the page edge.
    The top margin stays: the tape pokes up into it. */
 .collection-big-card {
   flex: none;
   display: block;
-  margin: 0 -8px -12px -12px;
+  margin: 0 -6px -9px -9px;
 }
 
 /* The details under the card: description, then the bite hint. */
 .collection-fish > .collection-description {
-  margin: 6px 0 0;
+  margin: 4.5px 0 0;
 }
 
-.collection-hint {
-  font-style: italic;
+/* Handwriting on the details page uses the tighter line spacing, so the
+   notes take less room. */
+.collection-fish .hand {
+  line-height: var(--lh-2x-tight);
 }
+
+/* The description and bite hint are the angler's notes: handwriting (the
+   .hand class), with the hint in red ink. No italic: the hand is already
+   slanted, and a fake slant would blur its pixels. */
 
 .collection-fish-info {
   display: flex;
@@ -168,17 +174,11 @@
 
 .app .collection-fish-info h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-2x);
 }
 
 .collection-fish-info p {
   margin: 0;
-}
-
-.collection-description {
-  font-size: 11px;
-  line-height: 1.25;
-  color: var(--text-muted);
 }
 
 .collection-variant {
@@ -191,38 +191,38 @@
 .collection-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin: 8px 0 0;
+  gap: 3px;
+  margin: 6px 0 0;
 }
 
 .collection-stats div {
-  padding: 3px 6px;
+  padding: 1.5px 4.5px;
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.2);
 }
 
 .collection-stats dt {
-  font-size: 10px;
+  font-family: var(--font-small);
+  font-size: var(--fs-2x);
   color: var(--text-muted);
 }
 
 .collection-stats dd {
   margin: 0;
   font-family: var(--font-pixel);
-  font-size: 14px;
+  font-size: var(--fs-2x);
   font-weight: 700;
 }
 
-/* "📍 Shallows", under a dashed line like the mockup. */
+/* "📍 Shallows", under a dashed line like the mockup. Handwritten (.hand),
+   like a place noted in the margin. */
 .collection-where {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 8px 0 0;
-  padding-top: 6px;
+  margin: 6px 0 0;
+  padding-top: 4.5px;
   border-top: 1px dashed var(--border);
-  font-size: 12px;
-  color: var(--text-muted);
 }
 
 .collection-icon {
@@ -240,12 +240,13 @@
 .collection-actions {
   display: flex;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .app .collection-actions button {
-  padding: 3px 8px;
-  font-size: 12px;
+  padding: 1.5px 6px;
+  font-family: var(--font-small);
+  font-size: var(--fs-2x);
 }
 
 /* ---------- The card, full size ---------- */
@@ -286,5 +287,4 @@
 
 .app .collection-viewer-hint {
   margin: 0;
-  font-size: 11px;
 }

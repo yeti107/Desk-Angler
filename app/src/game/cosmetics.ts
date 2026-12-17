@@ -1,18 +1,10 @@
-import { loadJson, saveJson } from "../storage";
+// The fisherman's outfit. Customising and the cosmetics Shop are out of the
+// early-access build (the Kit tab says "coming soon"); only the default items
+// are used, for the lake scene and the widget.
 
 // The parts of the angler you can change. He always wears one of each (a
 // free default if you haven't picked one); the pet is optional.
 export type Slot = "hat" | "beard" | "top" | "undershirt" | "bottoms" | "pet";
-
-// Each slot's name, as shown in the Shop.
-export const SLOT_LABELS: Record<Slot, string> = {
-  hat: "Hat",
-  beard: "Beard",
-  top: "Top",
-  undershirt: "Undershirt",
-  bottoms: "Bottoms",
-  pet: "Pet",
-};
 
 // A named piece of a layer that can be animated on its own (the cat's tail,
 // ears and eyelids). It's drawn at the same spot as the layer, and CSS
@@ -352,12 +344,8 @@ const DEFAULT_ITEMS: Record<Slot, string | undefined> = {
   pet: undefined,
 };
 
-// Can it be shown on the angler in Customise (and sold in the Shop)?
-export function hasLook(item: Cosmetic) {
-  return item.look !== undefined;
-}
-
 // Slot -> id of the equipped item. A missing slot means the default.
+// Nothing can be equipped in the early-access build, so this is always {}.
 export type Equipped = Partial<Record<Slot, string>>;
 
 export function getCosmetic(id: string | undefined) {
@@ -369,10 +357,6 @@ export function equippedItem(equipped: Equipped, slot: Slot) {
   return getCosmetic(equipped[slot] ?? DEFAULT_ITEMS[slot]);
 }
 
-export function isOwned(item: Cosmetic, owned: string[]) {
-  return item.price === 0 || owned.includes(item.id);
-}
-
 export function fishermanColours(items: Cosmetic[]): Record<string, string> {
   let colours = BASE_COLOURS
   for (const item of items) {
@@ -380,43 +364,4 @@ export function fishermanColours(items: Cosmetic[]): Record<string, string> {
      colours = {...colours, ...changes};
   }
   return colours;
-}
-
-
-export function buyItem(
-  item: Cosmetic,
-  gold: number,
-  owned: string[],
-): { gold: number; owned: string[] } | null {
-  // [1] Allowed only if they don't own it yet AND have at least the price.
-  if (!isOwned(item, owned) && gold >= item.price) {
-    // [2] New values, not changes to the old ones: a new number, and a new
-    // array holding everything in `owned` plus this item's id.
-    return {
-      gold: gold - item.price,
-      owned: [...owned, item.id],
-    };
-  }
-  // [3] Already owned, or not enough gold.
-  return null;
-}
-
-// Saved data: the ids of items bought, and what's equipped.
-const OWNED_KEY = "ownedCosmetics";
-const EQUIPPED_KEY = "equippedCosmetics";
-
-export function loadOwnedCosmetics() {
-  return loadJson<string[]>(OWNED_KEY, []);
-}
-
-export function saveOwnedCosmetics(owned: string[]) {
-  saveJson(OWNED_KEY, owned);
-}
-
-export function loadEquipped() {
-  return loadJson<Equipped>(EQUIPPED_KEY, {});
-}
-
-export function saveEquipped(equipped: Equipped) {
-  saveJson(EQUIPPED_KEY, equipped);
 }

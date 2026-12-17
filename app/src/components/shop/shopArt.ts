@@ -2,7 +2,7 @@
 // file name.
 //
 // Shop scene: every layer is a full-window 800x600 PNG (200x150 native at
-// 4x), all lined up, so they're stacked at (0, 0). The out/ and native/
+// 4x), all lined up, so they're stacked at (0, 0). The native/ (1x)
 // copies aren't loaded.
 //
 // Sell menu: UI art at 2x (UI pixels are half the size of the shop's), so

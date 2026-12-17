@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import Collection from "./components/Collection";
+import ComingSoon from "./components/ComingSoon";
 import { preloadSpecimenArt } from "./components/specimenArt";
 import DistractionSettings from "./components/DistractionSettings";
 import Fisherman from "./components/Fisherman";
@@ -21,7 +22,6 @@ import {
 } from "./components/PageTurn";
 import RevealTable from "./components/reveal/RevealTable";
 import FishShop from "./components/shop/FishShop";
-import Shop from "./components/Shop";
 import SoundSettings from "./components/SoundSettings";
 import TitleToJournal, { type MenuPhase } from "./components/TitleToJournal";
 import {
@@ -54,14 +54,6 @@ import {
   saveGold,
 } from "./game/gold";
 import {
-  buyItem,
-  loadEquipped,
-  loadOwnedCosmetics,
-  saveOwnedCosmetics,
-  type Cosmetic,
-  type Equipped,
-} from "./game/cosmetics";
-import {
   loadSpeciesStats,
   recordCatch,
   recordSessionFocus,
@@ -75,18 +67,27 @@ import { useMenuMusic } from "./useMenuMusic";
 
 type SessionState = "idle" | "running" | "ended";
 // Which screen to show while no session is running.
-type Page = "home" | "collection" | "shop" | "settings";
+type Page =
+  | "home"
+  | "collection"
+  | "achievements"
+  | "customise"
+  | "trade"
+  | "settings";
 // What a tab opens: a page, or (the Sell tab) the fish shop scene.
 type TabTarget = Page | "fish-shop";
 
-// The journal's coloured tabs, from the left: red, green, blue, yellow
-// (purple and teal are empty for now). The labels are short to fit the
-// tabs; the title is the full name. Settings opens from the cog instead.
+// The journal's coloured tabs, from the left: red, green, blue, yellow,
+// purple, teal. The labels are short to fit the tabs; the title is the full
+// name. Settings opens from the cog instead. Customise and Trade aren't in
+// the early-access build: their tabs open a "coming soon" page.
 const TABS: JournalTab<TabTarget>[] = [
   { page: "home", label: "Home", title: "Home" },
   { page: "collection", label: "Fish", title: "Collection" },
   { page: "fish-shop", label: "Sell", title: "Fish shop" },
-  { page: "shop", label: "Shop", title: "Shop" },
+  { page: "achievements", label: "Feats", title: "Achievements" },
+  { page: "customise", label: "Kit", title: "Customise (coming soon)" },
+  { page: "trade", label: "Trade", title: "Trading (coming soon)" },
 ];
 
 // Where a page sits for page turns: the tabs from left to right, then
@@ -129,10 +130,6 @@ function App() {
   // Species with a fresh catch the player hasn't looked at in the Collection
   // yet (the "new" ribbon).
   const [newCatches, setNewCatches] = useState<string[]>(loadNewCatches);
-  const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>(loadOwnedCosmetics);
-  // What the fisherman wears. Customising is parked for now (a separate
-  // scene later), so this is only read.
-  const [equipped] = useState<Equipped>(loadEquipped);
   const [distractions, setDistractions] = useState<AppInfo[]>(loadDistractions);
   const [frontmostApp, setFrontmostApp] = useState<AppInfo | null>(null);
   const [presence, setPresence] = useState(INITIAL_PRESENCE);
@@ -249,10 +246,6 @@ function App() {
     saveSpeciesStats(speciesStats);
   }, [speciesStats]);
 
-  useEffect(() => {
-    saveOwnedCosmetics(ownedCosmetics);
-  }, [ownedCosmetics]);
-
   useCameraWhileVisible(session === "running");
 
   // Keep the widget up to date with what it needs to draw.
@@ -354,16 +347,6 @@ function App() {
     setGold((previous) => previous + earned);
   }
 
-  // buyItem decides whether the purchase is allowed; null means refused.
-  function buyCosmetic(item: Cosmetic) {
-    const result = buyItem(item, gold, ownedCosmetics);
-    if (result === null) {
-      return;
-    }
-    setGold(result.gold);
-    setOwnedCosmetics(result.owned);
-  }
-
   // Plays a page turn over the journal. Wrapped in useCallback so screens
   // that get it from PageTurnContext don't re-render for a new function
   // every time App does.
@@ -399,7 +382,6 @@ function App() {
               <Fisherman
                 isFishing={isFishing}
                 biteCount={biteCount}
-                equipped={equipped}
               />
               <div className="session-status">
                 {isFishing ? "Fishing..." : `Paused: ${pausedReason}`}
@@ -471,7 +453,7 @@ function App() {
             left={
               <div className="home">
                 <h2>Desk Angler</h2>
-                <p className="muted">
+                <p className="hand">
                   Start a session and the fisherman fishes while you focus.
                 </p>
                 <button className="primary start-button" onClick={startSession}>
@@ -493,9 +475,30 @@ function App() {
             onSellOne={sellOneFish}
           />
         );
-      case "shop":
+      case "achievements":
         return (
-          <Shop gold={gold} owned={ownedCosmetics} onBuy={buyCosmetic} />
+          <JournalSpread
+            left={
+              <div className="home">
+                <h2>Achievements</h2>
+                <p className="hand">Nothing here yet.</p>
+              </div>
+            }
+          />
+        );
+      case "customise":
+        return (
+          <ComingSoon
+            title="Customise"
+            blurb="Dress your angler in new kit. Coming in a later update."
+          />
+        );
+      case "trade":
+        return (
+          <ComingSoon
+            title="Trading"
+            blurb="Swap fish with other anglers. Coming in a later update."
+          />
         );
       case "settings":
         return (

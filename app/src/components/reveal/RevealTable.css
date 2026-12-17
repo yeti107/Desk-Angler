@@ -201,7 +201,8 @@
 .rv-pip-count {
   margin-left: 4px;
   font-family: var(--font-pixel);
-  font-size: 14px;
+  font-family: var(--font-small);
+  font-size: 20px;
   line-height: 1;
   color: rgb(226, 210, 170);
 }
@@ -217,7 +218,7 @@
   border: 0;
   background: none;
   box-shadow: none;
-  font-size: 14px;
+  font-size: 20px;
   color: rgb(226, 210, 170);
   opacity: 0.8;
 }
@@ -242,6 +243,6 @@
 .rv-detail-size {
   margin: 0;
   font-family: var(--font-pixel);
-  font-size: 16px;
+  font-size: 20px;
   color: rgb(226, 210, 170);
 }
